@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the Android TV home screen shows for the app (320 x 180 dp).
+     On the left the app's mark: a screen with a film in it and arrows pushing the film out to
+     the top and bottom edges. On the right the name, "ISA FRAMEX TV", drawn as lines because a
+     vector drawable cannot hold text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Background -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#0B0F14"
+                android:endX="320"
+                android:endY="180"
+                android:startColor="#18222E"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- The screen -->
+    <path
+        android:pathData="M49,62.5H135a7,7 0,0 1,7 7V110.5a7,7 0,0 1,-7 7H49a7,7 0,0 1,-7 -7V69.5a7,7 0,0 1,7 -7z"
+        android:strokeWidth="4"
+        android:strokeColor="#EEF2F6" />
+
+    <!-- The film, with black bars above and below it -->
+    <path android:pathData="M52.5,81H131.5a2.5,2.5 0,0 1,2.5 2.5V96.5a2.5,2.5 0,0 1,-2.5 2.5H52.5a2.5,2.5 0,0 1,-2.5 -2.5V83.5a2.5,2.5 0,0 1,2.5 -2.5z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#2F8FE8"
+                android:endX="134"
+                android:endY="90"
+                android:startColor="#4FC3F7"
+                android:startX="50"
+                android:startY="90"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- The arrows that push it out to the edges -->
+    <path
+        android:pathData="M92,77V70M87.2,73.8L92,69L96.8,73.8M92,103V110M87.2,106.2L92,111L96.8,106.2"
+        android:strokeWidth="2.6"
+        android:strokeColor="#4FC3F7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- ISA -->
+    <path
+        android:pathData="M168,58V69M180.5,59.9C179.6,58.7 178.4,58 177,58C175.1,58 173.8,59.2 173.8,60.9C173.8,64.2 180.4,62.9 180.4,66.2C180.4,67.9 179,69 177.1,69C175.6,69 174.4,68.4 173.5,67.2M185.5,69L190,58L194.5,69M187.4,65.3H192.6"
+        android:strokeWidth="2.4"
+        android:strokeColor="#AEB9C5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- FRAME -->
+    <path
+        android:pathData="M168,104V80H180M168,91.2H176.8M186.4,104V80H193.6a6,6 0,0 1,0 12H186.4M193.6,92L200,104M206.4,104L214.4,80L222.4,104M209.84,96H218.96M228.8,104V80L237.6,93.6L246.4,80V104M264.8,80H252.8V104H264.8M252.8,91.6H261.6"
+        android:strokeWidth="4"
+        android:strokeColor="#EEF2F6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- X -->
+    <path
+        android:pathData="M271.2,80L286.4,104M286.4,80L271.2,104"
+        android:strokeWidth="4"
+        android:strokeColor="#4FC3F7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- TV -->
+    <path
+        android:pathData="M264.5,113H273.5M269,113V124M277,113L281.8,124L286.6,113"
+        android:strokeWidth="2.4"
+        android:strokeColor="#4FC3F7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

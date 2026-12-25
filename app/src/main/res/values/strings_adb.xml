@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the viewer is told while the app starts its helper through Android's debugging service. -->
+    <string name="adb_connecting">Looking for Android\'s debugging service.</string>
+    <string name="adb_waiting_for_wireless">Looking for wireless debugging. If Android asks whether to allow it on this network, tick Always allow on this network, then choose Allow.</string>
+    <string name="adb_waiting_for_allow">Android is asking whether to allow debugging. Tick Always allow from this computer, then choose Allow or OK.</string>
+    <string name="adb_starting">Starting the helper.</string>
+    <string name="adb_done">The helper is running.</string>
+    <string name="adb_allowed_once">The helper is running, but only until the next restart, because Always allow was not ticked. Press Start the helper again, tick Always allow from this computer, then choose Allow or OK.</string>
+    <string name="adb_running_without_key">The helper is running, but the app has no permission yet to start it again after a restart. Turn on USB debugging under Settings &gt; System &gt; Developer options, then press Start the helper again. On sets that only have wireless debugging, run the install script on a computer first.</string>
+
+    <!-- Why a start did not work, and what to do about it. -->
+    <string name="adb_no_bridge">Android\'s debugging service could not be reached. Turn on USB debugging under Settings &gt; System &gt; Developer options, then try again. On sets that only have wireless debugging, the first set-up is done once from a computer with the install script.</string>
+    <string name="adb_wireless_silent">Wireless debugging did not answer. If Android asks whether to allow wireless debugging on this network, tick Always allow on this network, choose Allow, then try again. If it does not ask, check that Wi-Fi is connected and switch Wireless debugging off and on under Settings &gt; System &gt; Developer options.</string>
+    <string name="adb_not_allowed">Debugging was not allowed. Press Start the helper to be asked again, tick Always allow from this computer, then choose Allow or OK.</string>
+    <string name="adb_key_refused">Android no longer allows this app to use debugging. Start the helper from the app. When Android asks, tick Always allow from this computer, then choose Allow or OK.</string>
+    <string name="adb_wireless_key_unknown">Wireless debugging does not know this app yet, and it cannot ask you. Run the install script on a computer once, then press Start the helper here.</string>
+    <string name="adb_bridge_failed">Android\'s debugging service did not answer properly. Try again. If it keeps happening, turn USB debugging off and on again under Settings &gt; System &gt; Developer options.</string>
+    <string name="adb_helper_silent">The helper did not start.</string>
+    <string name="adb_stopped">Stopped.</string>
+</resources>

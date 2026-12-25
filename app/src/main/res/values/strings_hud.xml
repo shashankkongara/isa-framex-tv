@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quick panel: the names of the rows. -->
+    <string name="hud_row_zoom">Zoom</string>
+    <string name="hud_row_size">Size</string>
+    <!-- How a known picture is made to fill the screen: Crop, Balanced or Stretch. Not called
+         "Shape", because that word is used for the picture shapes (2.39:1) of the Zoom row. -->
+    <string name="hud_row_shape">Fill by</string>
+    <string name="hud_row_move">Move picture</string>
+    <string name="hud_row_subtitles">Keep subtitles</string>
+    <string name="hud_row_remember">Remember</string>
+    <string name="hud_row_compare">Compare</string>
+    <!-- %1$s is this app's own name. -->
+    <string name="hud_row_open_app">Open %1$s</string>
+
+    <!-- Quick panel: the values the rows show. -->
+    <string name="hud_zoom_off">Off</string>
+    <string name="hud_zoom_auto">Auto</string>
+    <!-- A size such as 110%. -->
+    <string name="hud_percent">%1$d%%</string>
+    <string name="hud_shape_crop">Crop</string>
+    <string name="hud_shape_balanced">Balanced</string>
+    <string name="hud_shape_stretch">Stretch</string>
+    <!-- Where the picture sits on the wall. %1$d is how far it was moved, in percent. -->
+    <string name="hud_move_centre">Centre</string>
+    <string name="hud_move_up">Up %1$d%%</string>
+    <string name="hud_move_down">Down %1$d%%</string>
+    <string name="hud_switch_on">On</string>
+    <string name="hud_switch_off">Off</string>
+    <string name="hud_remember_title">This film</string>
+    <string name="hud_remember_app">This app</string>
+    <string name="hud_remember_none">Not at all</string>
+    <!-- Shown on the Compare row while the picture is on screen as it came, without the zoom. -->
+    <string name="hud_compare_original">Original</string>
+
+    <!-- Quick panel: the lines at the top. -->
+    <string name="hud_no_zoom">No zoom</string>
+    <!-- %1$s is the picture's shape, such as 2.39:1. %2$s is the zoom, such as 134%. -->
+    <string name="hud_zoom_of_shape">%1$s · %2$s</string>
+    <!-- %1$s is the shape of the picture between the black bars, such as 2.39:1. -->
+    <string name="hud_bars_found">Bars found: %1$s</string>
+    <string name="hud_no_bars">No bars found</string>
+
+    <!-- Quick panel: the hint in the last line, for the row the viewer is on. -->
+    <string name="hud_hint_change">Left or right to change</string>
+    <string name="hud_hint_compare">OK to see the original</string>
+    <string name="hud_hint_compare_end">OK to see the zoom again</string>
+    <string name="hud_hint_open_app">OK to open the app</string>
+    <string name="hud_hint_crop_only">This zoom method can only crop</string>
+    <!-- %1$s is the short name of the zoom method in use, such as Magnifier. -->
+    <string name="hud_hint_crop_only_named">%1$s can only crop</string>
+
+    <!-- How good the picture is that the app sends: "4K Dolby Vision · 24 fps · 18 Mbit/s". Also on
+         the status screen. -->
+    <string name="hud_quality_4k">4K</string>
+    <string name="hud_quality_qhd">1440p</string>
+    <string name="hud_quality_full_hd">Full HD</string>
+    <string name="hud_quality_hd">HD</string>
+    <string name="hud_quality_sd">SD</string>
+    <string name="hud_quality_dolby_vision">Dolby Vision</string>
+    <string name="hud_quality_hdr10_plus">HDR10+</string>
+    <string name="hud_quality_hdr">HDR</string>
+    <!-- Frames per second. -->
+    <string name="hud_quality_fps">%1$d fps</string>
+    <string name="hud_quality_mbits">%1$d Mbit/s</string>
+    <!-- Shown once a film has been below 4K for a minute. -->
+    <string name="hud_quality_note">This is what the app gives for this title or connection</string>
+
+    <!-- The marks beside a value that left and right can change. Not words, so not translated. -->
+    <string name="hud_arrow_left" translatable="false">&#8249;</string>
+    <string name="hud_arrow_right" translatable="false">&#8250;</string>
+</resources>

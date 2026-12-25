@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One page of rows. It scrolls by itself to keep the row that has focus in view, and fades at
+     the top and bottom edge to show that there is more. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fadingEdgeLength="@dimen/ui_fade"
+    android:requiresFadingEdge="vertical"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/ui_page_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</ScrollView>

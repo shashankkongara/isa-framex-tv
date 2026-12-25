@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A section's name in the list on the left: dark when it has focus, bright when it is the one
+     showing, quiet otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/ui_text_on_focus" android:state_focused="true" />
+    <item android:color="@color/ui_text" android:state_activated="true" />
+    <item android:color="@color/ui_text_dim" />
+</selector>

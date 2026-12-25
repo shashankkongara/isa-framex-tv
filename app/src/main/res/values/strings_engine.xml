@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the zoom engines tell the app's screens when a zoom cannot be shown. -->
+    <string name="engine_helper_not_running">The helper is not running</string>
+    <string name="engine_helper_failed">The helper could not zoom</string>
+    <string name="engine_helper_stopped">The helper stopped</string>
+    <string name="engine_zoom_stuck">The picture may be stuck enlarged. Open ISA FrameX TV and choose Start the helper, or switch the projector off and on at the plug.</string>
+    <string name="engine_none_ready">No zoom method is ready</string>
+    <string name="engine_magnifier_refused">The magnifier is not available</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The look of the app's own screens: dark, no title bar, made for a TV.
+         Only what the screens need is set here, because the zoom service's panel and note are
+         drawn with this theme too. The background is the screens' own dark colour, so nothing
+         flashes while the screen opens. -->
+    <style name="Theme.FrameX" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ui_bg</item>
+        <item name="android:colorAccent">#4FC3F7</item>
+    </style>
+</resources>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The looks shared by the views of the app's own screens. -->
+<resources>
+
+    <!-- The app's name at the top of the list on the left. -->
+    <style name="ui_app_name">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">10dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/ui_text</item>
+        <item name="android:textSize">@dimen/ui_text_app</item>
+    </style>
+
+    <!-- A section's name in the list on the left. It takes focus and can be chosen. -->
+    <style name="ui_nav_item">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">@dimen/ui_row_gap</item>
+        <item name="android:minHeight">@dimen/ui_nav_item_height</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/ui_row_pad_h</item>
+        <item name="android:paddingEnd">@dimen/ui_row_pad_h</item>
+        <item name="android:background">@drawable/ui_nav_bg</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <!-- The background shows focus itself; Android's own grey veil on top would dull it. -->
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/ui_sel_nav</item>
+        <item name="android:textSize">@dimen/ui_text_nav</item>
+    </style>
+
+    <!-- The name of the page, above its rows. -->
+    <style name="ui_page_title">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:paddingStart">@dimen/ui_row_pad_h</item>
+        <item name="android:paddingEnd">@dimen/ui_row_pad_h</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/ui_text</item>
+        <item name="android:textSize">@dimen/ui_text_page</item>
+    </style>
+
+    <!-- One line under the page's name that answers what the viewer just did. -->
+    <style name="ui_page_notice">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:paddingStart">@dimen/ui_row_pad_h</item>
+        <item name="android:paddingEnd">@dimen/ui_row_pad_h</item>
+        <item name="android:textColor">@color/ui_notice</item>
+        <item name="android:textSize">@dimen/ui_text_small</item>
+    </style>
+
+    <!-- A small title between groups of rows. It never takes focus. -->
+    <style name="ui_heading">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/ui_heading_gap</item>
+        <item name="android:layout_marginBottom">@dimen/ui_row_gap</item>
+        <item name="android:paddingStart">@dimen/ui_row_pad_h</item>
+        <item name="android:paddingEnd">@dimen/ui_row_pad_h</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/ui_accent</item>
+        <item name="android:textSize">@dimen/ui_text_small</item>
+    </style>
+
+    <!-- The three texts of a row. They take their colours from the row, which is what has focus. -->
+    <style name="ui_row_title">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:textColor">@color/ui_sel_title</item>
+        <item name="android:textSize">@dimen/ui_text_row</item>
+    </style>
+
+    <style name="ui_row_summary">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:textColor">@color/ui_sel_summary</item>
+        <item name="android:textSize">@dimen/ui_text_small</item>
+    </style>
+
+    <style name="ui_row_value">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:maxWidth">@dimen/ui_row_value_max</item>
+        <item name="android:gravity">end</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/ui_sel_value</item>
+        <item name="android:textSize">@dimen/ui_text_row</item>
+    </style>
+</resources>

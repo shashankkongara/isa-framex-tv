@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Short names of the zoom methods, shown in the quick panel and on the status screen. -->
+    <string name="engine_display">Display</string>
+    <string name="engine_display_oversize">Display (oversize)</string>
+    <string name="engine_video">Video chip</string>
+    <string name="engine_magnifier">Magnifier</string>
+
+    <!-- The note shown for a moment when a zoom comes on: picture shape, then zoom size. -->
+    <string name="pill_zoom">%1$s · %2$s</string>
+    <string name="pill_zoom_on">Zoom on</string>
+    <string name="pill_zoom_off">Zoom off</string>
+    <!-- Shown once when a film runs whose bars cannot be found. The gap takes ui_hotkey_hold and
+         its like, such as "Hold Back". -->
+    <string name="pill_hint">%1$s to zoom</string>
+
+    <!-- One line for the bottom of the quick panel. -->
+    <string name="notice_no_engine">No zoom method is ready. Open the app to set one up.</string>
+    <string name="notice_switched_off">Zoom is switched off. Open the app to switch it on.</string>
+    <string name="notice_nothing_to_zoom">Nothing to zoom here. Open this while a film plays.</string>
+    <string name="notice_blind">Bars cannot be seen in this app. Set Zoom to 2.39:1 or another shape.</string>
+    <string name="notice_saved_for_app">No title known, so this lasts until you leave the app</string>
+
+    <!-- What is playing, for the status screen. -->
+    <string name="playing_untitled">Playing</string>
+    <string name="paused_untitled">Paused</string>
+    <string name="paused_titled">%1$s, paused</string>
+
+    <!-- Why the zoom is on or off, for the status screen. -->
+    <string name="reason_screen_off">The screen is off</string>
+    <string name="reason_switched_off">Zoom is switched off in settings</string>
+    <string name="reason_no_engine">No zoom method is ready</string>
+    <string name="reason_comparing">Showing the picture as it came</string>
+    <string name="reason_not_a_video_app">Waiting for a video app</string>
+    <string name="reason_choice_off">Zoom is off for this film</string>
+    <string name="reason_not_playing">Nothing is playing</string>
+    <string name="reason_paused">Paused</string>
+    <string name="reason_preview">The video is only a small preview</string>
+    <string name="reason_blind">Bars cannot be seen in this app. Open the panel and set Zoom to 2.39:1.</string>
+    <string name="reason_looking">Looking for black bars</string>
+    <string name="reason_measuring">The picture changed; checking it again</string>
+    <string name="reason_no_bars">No black bars found</string>
+    <string name="reason_shape_fits">This shape already fills the screen</string>
+    <string name="reason_settling">The video has just started</string>
+    <string name="reason_peeking">Buttons were pressed a moment ago</string>
+    <string name="reason_zoom_pixels">Watching %1$s, bars found on screen</string>
+    <string name="reason_zoom_geometry">Watching %1$s, the video is smaller than the screen</string>
+    <string name="reason_zoom_shape">Watching %1$s, zoomed for %2$s</string>
+</resources>

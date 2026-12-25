@@ -1,0 +1,236 @@
+package com.isa.framextv.hud
+
+import com.isa.framextv.R
+import com.isa.framextv.core.PictureRect
+import com.isa.framextv.core.Presets
+import com.isa.framextv.core.RememberScope
+import com.isa.framextv.core.Shape
+import com.isa.framextv.core.ZoomChoice
+import com.isa.framextv.core.ZoomMath
+import com.isa.framextv.core.ZoomPrefs
+
+/** Every phrase the panel can show, with the string resource that holds its words. */
+internal enum class Word(val resId: Int) {
+    APP_NAME(R.string.app_name),
+
+    ROW_ZOOM(R.string.hud_row_zoom),
+    ROW_SIZE(R.string.hud_row_size),
+    ROW_SHAPE(R.string.hud_row_shape),
+    ROW_MOVE(R.string.hud_row_move),
+    ROW_SUBTITLES(R.string.hud_row_subtitles),
+    ROW_REMEMBER(R.string.hud_row_remember),
+    ROW_COMPARE(R.string.hud_row_compare),
+    ROW_OPEN_APP(R.string.hud_row_open_app),
+
+    ZOOM_OFF(R.string.hud_zoom_off),
+    ZOOM_AUTO(R.string.hud_zoom_auto),
+    PERCENT(R.string.hud_percent),
+    SHAPE_CROP(R.string.hud_shape_crop),
+    SHAPE_BALANCED(R.string.hud_shape_balanced),
+    SHAPE_STRETCH(R.string.hud_shape_stretch),
+    MOVE_CENTRE(R.string.hud_move_centre),
+    MOVE_UP(R.string.hud_move_up),
+    MOVE_DOWN(R.string.hud_move_down),
+    SWITCH_ON(R.string.hud_switch_on),
+    SWITCH_OFF(R.string.hud_switch_off),
+    REMEMBER_TITLE(R.string.hud_remember_title),
+    REMEMBER_APP(R.string.hud_remember_app),
+    REMEMBER_NONE(R.string.hud_remember_none),
+    COMPARE_ORIGINAL(R.string.hud_compare_original),
+
+    NO_ZOOM(R.string.hud_no_zoom),
+    ZOOM_OF_SHAPE(R.string.hud_zoom_of_shape),
+    BARS_FOUND(R.string.hud_bars_found),
+    NO_BARS(R.string.hud_no_bars),
+
+    HINT_CHANGE(R.string.hud_hint_change),
+    HINT_COMPARE(R.string.hud_hint_compare),
+    HINT_COMPARE_END(R.string.hud_hint_compare_end),
+    HINT_OPEN_APP(R.string.hud_hint_open_app),
+    HINT_CROP_ONLY(R.string.hud_hint_crop_only),
+    HINT_CROP_ONLY_NAMED(R.string.hud_hint_crop_only_named),
+
+    QUALITY_4K(R.string.hud_quality_4k),
+    QUALITY_QHD(R.string.hud_quality_qhd),
+    QUALITY_FULL_HD(R.string.hud_quality_full_hd),
+    QUALITY_HD(R.string.hud_quality_hd),
+    QUALITY_SD(R.string.hud_quality_sd),
+    QUALITY_DOLBY_VISION(R.string.hud_quality_dolby_vision),
+    QUALITY_HDR10_PLUS(R.string.hud_quality_hdr10_plus),
+    QUALITY_HDR(R.string.hud_quality_hdr),
+    QUALITY_FPS(R.string.hud_quality_fps),
+    QUALITY_MBITS(R.string.hud_quality_mbits),
+    QUALITY_NOTE(R.string.hud_quality_note),
+}
+
+/** Gives the words for a [Word]. On the device they come from string resources; tests bring their own. */
+internal interface Words {
+    /** The phrase for [word], with [args] put in where it has gaps. */
+    fun say(word: Word, vararg args: Any): String
+}
+
+/** One row of the panel as text, ready to draw. */
+internal data class RowText(
+    val row: PanelRow,
+    val label: String,
+    /** The row's value, or null for a row that has none to show. */
+    val value: String?,
+    /** True for the row the viewer is on. */
+    val selected: Boolean,
+    /** False for a row that cannot be used right now. It is drawn faded. */
+    val available: Boolean,
+    /** True when the left button would change the value (an arrow is drawn while selected). */
+    val canGoLeft: Boolean,
+    /** True when the right button would change the value. */
+    val canGoRight: Boolean,
+)
+
+/** The whole panel as text, ready to draw. A line that is null is left out. */
+internal data class PanelText(
+    val appName: String?,
+    val title: String?,
+    /** The zoom on screen: "2.39:1 · 134%" or "No zoom". */
+    val zoom: String,
+    /** What detection sees: "Bars found: 2.39:1", "No bars found", or null when it sees nothing. */
+    val detection: String?,
+    val rows: List<RowText>,
+    val footer: String,
+    /** True when [footer] is the host's notice, false when it is the panel's own key hint. */
+    val footerIsNotice: Boolean,
+    /** How good the picture is that the app sends, and one line more about that. */
+    val quality: String? = null,
+    val qualityNote: String? = null,
+)
+
+private val WHITESPACE = Regex("\\s+")
+
+/** [text] on one line with tidy spaces, or null when there is nothing to show. */
+internal fun oneLine(text: String?): String? = text?.replace(WHITESPACE, " ")?.trim()?.takeIf { it.isNotEmpty() }
+
+/** Puts a [PanelState] into words. Plain logic, so the labels can be unit tested. */
+internal object PanelWriter {
+
+    /** The panel for [state], with the viewer on row [selected] and comparing or not. */
+    fun write(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): PanelText {
+        // Compare and Open show nothing that says they want OK, so there the hint stays.
+        val notice = oneLine(state.notice).takeUnless { selected == PanelRow.COMPARE || selected == PanelRow.OPEN_APP }
+        return PanelText(
+            appName = oneLine(state.appName),
+            title = oneLine(state.title),
+            zoom = zoomLine(state, words),
+            detection = detectionLine(state, words),
+            rows = PanelRow.entries.map { row(it, state, it == selected, comparing, words) },
+            footer = notice ?: hint(state, selected, comparing, words),
+            footerIsNotice = notice != null,
+            quality = oneLine(state.quality),
+            qualityNote = oneLine(state.qualityNote),
+        )
+    }
+
+    /** "2.39:1 · 134%": the picture's shape, when known, and how far the screen is zoomed. */
+    private fun zoomLine(state: PanelState, words: Words): String {
+        if (state.zoom.isIdentity) return words.say(Word.NO_ZOOM)
+        val percent = ZoomMath.percentLabel(state.zoom)
+        val shape = when (val choice = state.choice) {
+            ZoomChoice.Off -> null
+            ZoomChoice.Auto -> barred(state)?.let { shapeOf(it, state) }
+            is ZoomChoice.Aspect -> Presets.label(choice.aspect)
+        }
+        return if (shape == null) percent else words.say(Word.ZOOM_OF_SHAPE, shape, percent)
+    }
+
+    private fun detectionLine(state: PanelState, words: Words): String? {
+        val seen = state.detected?.takeIf { it.isValid() } ?: return null
+        if (seen.isFull()) return words.say(Word.NO_BARS)
+        return words.say(Word.BARS_FOUND, shapeOf(seen, state))
+    }
+
+    /** The detected picture when it leaves bars, else null. */
+    private fun barred(state: PanelState): PictureRect? = state.detected?.takeIf { it.isValid() && !it.isFull() }
+
+    /**
+     * The shape of [picture] as a label. A measured shape is never exact, so one that is close to
+     * a preset is called by the preset's name ("2.39:1" rather than "2.38:1").
+     */
+    private fun shapeOf(picture: PictureRect, state: PanelState): String {
+        val frame = state.frameAspect.takeIf { it.isFinite() && it > 0f } ?: Presets.SIXTEEN_NINE
+        val aspect = picture.aspect(frame)
+        return Presets.label(Presets.nearest(aspect) ?: aspect)
+    }
+
+    private fun row(row: PanelRow, state: PanelState, selected: Boolean, comparing: Boolean, words: Words): RowText {
+        val prefs = state.prefs
+        return when (row) {
+            PanelRow.ZOOM -> RowText(row, words.say(Word.ROW_ZOOM), choiceLabel(state.choice, words), selected, true, true, true)
+            PanelRow.SIZE -> RowText(
+                row, words.say(Word.ROW_SIZE), words.say(Word.PERCENT, SizeSteps.percent(prefs)), selected, true,
+                canGoLeft = SizeSteps.canLess(prefs), canGoRight = SizeSteps.canMore(prefs),
+            )
+            // A zoom method that cannot stretch always crops, whatever shape is stored.
+            PanelRow.SHAPE ->
+                if (state.canStretch) {
+                    RowText(row, words.say(Word.ROW_SHAPE), shapeLabel(prefs.shape, words), selected, true, true, true)
+                } else {
+                    RowText(row, words.say(Word.ROW_SHAPE), shapeLabel(Shape.CROP, words), selected, false, false, false)
+                }
+            PanelRow.MOVE -> RowText(
+                row, words.say(Word.ROW_MOVE), moveLabel(prefs, words), selected, true,
+                canGoLeft = MoveSteps.canDown(prefs), canGoRight = MoveSteps.canUp(prefs),
+            )
+            PanelRow.SUBTITLES -> RowText(
+                row, words.say(Word.ROW_SUBTITLES),
+                words.say(if (prefs.keepSubtitles) Word.SWITCH_ON else Word.SWITCH_OFF), selected, true, true, true,
+            )
+            PanelRow.REMEMBER ->
+                RowText(row, words.say(Word.ROW_REMEMBER), rememberLabel(state.remember, words), selected, true, true, true)
+            PanelRow.COMPARE -> RowText(
+                row, words.say(Word.ROW_COMPARE), if (comparing) words.say(Word.COMPARE_ORIGINAL) else null,
+                selected, true, false, false,
+            )
+            PanelRow.OPEN_APP ->
+                RowText(row, words.say(Word.ROW_OPEN_APP, words.say(Word.APP_NAME)), null, selected, true, false, false)
+        }
+    }
+
+    private fun choiceLabel(choice: ZoomChoice, words: Words): String = when (choice) {
+        ZoomChoice.Off -> words.say(Word.ZOOM_OFF)
+        ZoomChoice.Auto -> words.say(Word.ZOOM_AUTO)
+        is ZoomChoice.Aspect -> Presets.label(choice.aspect)
+    }
+
+    private fun shapeLabel(shape: Shape, words: Words): String = when (shape) {
+        Shape.CROP -> words.say(Word.SHAPE_CROP)
+        Shape.BALANCED -> words.say(Word.SHAPE_BALANCED)
+        Shape.STRETCH -> words.say(Word.SHAPE_STRETCH)
+    }
+
+    /** "Centre", "Up 20%" or "Down 30%": where the picture sits on the wall. */
+    private fun moveLabel(prefs: ZoomPrefs, words: Words): String {
+        val percent = MoveSteps.percent(prefs)
+        return when {
+            percent > 0 -> words.say(Word.MOVE_UP, percent)
+            percent < 0 -> words.say(Word.MOVE_DOWN, -percent)
+            else -> words.say(Word.MOVE_CENTRE)
+        }
+    }
+
+    private fun rememberLabel(scope: RememberScope, words: Words): String = when (scope) {
+        RememberScope.TITLE -> words.say(Word.REMEMBER_TITLE)
+        RememberScope.APP -> words.say(Word.REMEMBER_APP)
+        RememberScope.NONE -> words.say(Word.REMEMBER_NONE)
+    }
+
+    /** The key hint for the row the viewer is on, shown when the host has nothing to say. */
+    private fun hint(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): String = when (selected) {
+        PanelRow.SHAPE -> if (state.canStretch) words.say(Word.HINT_CHANGE) else cropOnlyHint(state, words)
+        PanelRow.COMPARE -> words.say(if (comparing) Word.HINT_COMPARE_END else Word.HINT_COMPARE)
+        PanelRow.OPEN_APP -> words.say(Word.HINT_OPEN_APP)
+        PanelRow.ZOOM, PanelRow.SIZE, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
+    }
+
+    /** Says why the shape row is faded, naming the zoom method when the host gave its name. */
+    private fun cropOnlyHint(state: PanelState, words: Words): String {
+        val engine = oneLine(state.engineName) ?: return words.say(Word.HINT_CROP_ONLY)
+        return words.say(Word.HINT_CROP_ONLY_NAMED, engine)
+    }
+}

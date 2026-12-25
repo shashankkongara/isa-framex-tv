@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sizes of the app's own screens, for a TV drawn at 960 x 540 dp. -->
+<resources>
+    <!-- TVs may cut off the outer edge of the picture: nothing is drawn nearer to the edge than this. -->
+    <dimen name="ui_safe_h">48dp</dimen>
+    <dimen name="ui_safe_v">27dp</dimen>
+
+    <dimen name="ui_nav_width">236dp</dimen>
+    <dimen name="ui_column_gap">28dp</dimen>
+    <dimen name="ui_nav_item_height">48dp</dimen>
+    <dimen name="ui_mark_size">30dp</dimen>
+    <dimen name="ui_title_gap">16dp</dimen>
+
+    <dimen name="ui_row_pad_h">18dp</dimen>
+    <dimen name="ui_row_pad_v">10dp</dimen>
+    <dimen name="ui_row_gap">6dp</dimen>
+    <dimen name="ui_row_min_height">52dp</dimen>
+    <dimen name="ui_row_value_max">250dp</dimen>
+    <dimen name="ui_heading_gap">14dp</dimen>
+    <dimen name="ui_corner">8dp</dimen>
+    <dimen name="ui_icon">24dp</dimen>
+    <dimen name="ui_icon_gap">14dp</dimen>
+    <dimen name="ui_fade">20dp</dimen>
+
+    <!-- Nothing the viewer reads is smaller than 16 sp: it is read from the sofa. -->
+    <dimen name="ui_text_app">20sp</dimen>
+    <dimen name="ui_text_nav">20sp</dimen>
+    <dimen name="ui_text_page">26sp</dimen>
+    <dimen name="ui_text_row">18sp</dimen>
+    <dimen name="ui_text_small">16sp</dimen>
+</resources>

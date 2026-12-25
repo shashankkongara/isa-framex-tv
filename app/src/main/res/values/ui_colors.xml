@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colours of the app's own screens. Dark, with one light colour kept for the row that has focus,
+     because on a projector a change in brightness is what the eye finds first. -->
+<resources>
+    <color name="ui_bg">#0E1217</color>
+
+    <!-- A row that does something, at rest and while a mouse button is down on it. -->
+    <color name="ui_card">#1A212B</color>
+    <color name="ui_card_pressed">#26303D</color>
+
+    <!-- The chosen section while focus is on the right side. -->
+    <color name="ui_nav_active">#1F2935</color>
+
+    <!-- The row or section that has focus, and the same while OK is held down. -->
+    <color name="ui_focus">#EEF2F6</color>
+    <color name="ui_focus_pressed">#CBD5DF</color>
+
+    <color name="ui_text">#EEF2F6</color>
+    <color name="ui_text_dim">#AEB9C5</color>
+    <color name="ui_text_on_focus">#0E1217</color>
+    <color name="ui_text_dim_on_focus">#3A4653</color>
+
+    <color name="ui_accent">#4FC3F7</color>
+    <color name="ui_accent_on_focus">#0A5AA8</color>
+
+    <!-- The line under the page title that answers what the viewer just did. -->
+    <color name="ui_notice">#FFD27A</color>
+
+    <!-- Tick, cross and "just so you know" marks. Mid tones, so they read on dark and on light rows. -->
+    <color name="ui_good">#3F9E47</color>
+    <color name="ui_bad">#E0503A</color>
+    <color name="ui_neutral">#7F8C9B</color>
+    <color name="ui_radio">#2F8FE8</color>
+</resources>

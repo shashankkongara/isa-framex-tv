@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon: the same mark as on the banner (a screen, a film in it, and arrows pushing the
+     film out to the top and bottom edges) on a dark rounded square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Background -->
+    <path android:pathData="M20,0H76a20,20 0,0 1,20 20V76a20,20 0,0 1,-20 20H20a20,20 0,0 1,-20 -20V20a20,20 0,0 1,20 -20z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#0B0F14"
+                android:endX="96"
+                android:endY="96"
+                android:startColor="#1D2936"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- The screen -->
+    <path
+        android:pathData="M18,28H78a6,6 0,0 1,6 6V62a6,6 0,0 1,-6 6H18a6,6 0,0 1,-6 -6V34a6,6 0,0 1,6 -6z"
+        android:strokeWidth="4"
+        android:strokeColor="#EEF2F6" />
+
+    <!-- The film, with black bars above and below it -->
+    <path android:pathData="M21,42.5H75a2,2 0,0 1,2 2V51.5a2,2 0,0 1,-2 2H21a2,2 0,0 1,-2 -2V44.5a2,2 0,0 1,2 -2z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#2F8FE8"
+                android:endX="77"
+                android:endY="48"
+                android:startColor="#4FC3F7"
+                android:startX="19"
+                android:startY="48"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- The arrows that push it out to the edges -->
+    <path
+        android:pathData="M48,39.5V34M44.2,36.6L48,32.8L51.8,36.6M48,56.5V62M44.2,59.4L48,63.2L51.8,59.4"
+        android:strokeWidth="2.4"
+        android:strokeColor="#4FC3F7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

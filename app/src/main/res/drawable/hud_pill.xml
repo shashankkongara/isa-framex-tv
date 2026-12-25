@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status note's background. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/hud_pill_fill" />
+    <stroke
+        android:width="@dimen/hud_hairline"
+        android:color="@color/hud_edge" />
+    <corners android:radius="@dimen/hud_pill_corner" />
+</shape>

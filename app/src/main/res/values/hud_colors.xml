@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The card and the note: dark, and a little see-through so the film stays visible behind them. -->
+    <color name="hud_card_fill">#D9101318</color>
+    <color name="hud_pill_fill">#E0101318</color>
+    <!-- A thin light edge, so the dark card does not vanish in a dark scene. Also the dividing lines. -->
+    <color name="hud_edge">#3DFFFFFF</color>
+
+    <color name="hud_text">#FFFFFFFF</color>
+    <!-- For lines that matter less than the one above them. -->
+    <color name="hud_text_soft">#B8FFFFFF</color>
+
+    <!-- The row the viewer is on: a light bar with dark text, easy to find from across the room. -->
+    <color name="hud_row_fill">#F0FFFFFF</color>
+    <color name="hud_text_on_row">#FF101318</color>
+</resources>

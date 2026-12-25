@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of a page: an optional mark, a title with an optional second line, and an optional
+     value at the end. The whole row takes focus; its texts copy its state so that they turn dark
+     when the row turns light. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/ui_row_gap"
+    android:background="@drawable/ui_row_bg"
+    android:baselineAligned="false"
+    android:defaultFocusHighlightEnabled="false"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/ui_row_min_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/ui_row_pad_h"
+    android:paddingTop="@dimen/ui_row_pad_v"
+    android:paddingEnd="@dimen/ui_row_pad_h"
+    android:paddingBottom="@dimen/ui_row_pad_v">
+
+    <ImageView
+        android:id="@+id/ui_row_icon"
+        android:layout_width="@dimen/ui_icon"
+        android:layout_height="@dimen/ui_icon"
+        android:layout_marginEnd="@dimen/ui_icon_gap"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:duplicateParentState="true"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/ui_row_title"
+            style="@style/ui_row_title" />
+
+        <TextView
+            android:id="@+id/ui_row_summary"
+            style="@style/ui_row_summary"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/ui_row_value"
+        style="@style/ui_row_value"
+        android:visibility="gone" />
+</LinearLayout>

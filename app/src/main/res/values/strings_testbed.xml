@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The stand-in film for trying the zoom without a streaming app (ui/TestPatternActivity). -->
+    <string name="testbed_default_title">FrameX test film</string>
+    <string name="testbed_playing">Playing</string>
+    <string name="testbed_paused">Paused</string>
+    <!-- First the picture's shape ("2.39:1"), then one of the two layout lines below. -->
+    <string name="testbed_detail">Shape %1$s. %2$s.</string>
+    <string name="testbed_layout_baked">Bars are part of the video</string>
+    <string name="testbed_layout_view">Bars are around the video</string>
+    <string name="testbed_protected">Protected, so screenshots show black.</string>
+    <string name="testbed_subtitle">This is a sample subtitle line</string>
+    <!-- Goes before the running frame number in the picture: "Frame 1234". -->
+    <string name="testbed_frame">Frame</string>
+</resources>

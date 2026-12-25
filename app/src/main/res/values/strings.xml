@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ISA FrameX TV</string>
+    <string name="service_description">Zooms the picture to remove black bars while video plays. It reads which app is in front and your remote\'s buttons so it can zoom at the right time. It does not collect or send anything.</string>
+</resources>

@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words of the app's own screens. Plain and short, sentence case, read from the sofa.
+     "The panel" is always the quick panel that opens over a film; "the helper" is the small
+     program that gives the clean zoom; "the zoom service" is the app's accessibility service. -->
+<resources>
+
+    <!-- The sections on the left. Also the names of their pages. -->
+    <string name="ui_nav_status">Status</string>
+    <string name="ui_nav_setup">Set up</string>
+    <string name="ui_nav_zoom">Zoom settings</string>
+    <string name="ui_nav_remote">Remote button</string>
+    <string name="ui_nav_saved">Saved films</string>
+    <string name="ui_nav_help">Help</string>
+
+    <!-- Shown alone when the screen could not be built. -->
+    <string name="ui_broken">This screen could not be shown. Press Back and open the app again.</string>
+
+    <!-- Small words used all over. -->
+    <string name="ui_on">On</string>
+    <string name="ui_off">Off</string>
+    <string name="ui_seconds">%1$s seconds</string>
+
+    <!-- What a screen reader says for the tick, the cross and the filled ring. -->
+    <string name="ui_mark_yes">Yes</string>
+    <string name="ui_mark_no">No</string>
+    <string name="ui_mark_chosen">In use</string>
+
+    <!-- The zoom service: on Status and in step 1 of Set up. -->
+    <string name="ui_service_on">The zoom service is on</string>
+    <string name="ui_service_off">The zoom service is off</string>
+    <string name="ui_service_off_summary">Nothing is zoomed until it is turned on.</string>
+    <string name="ui_service_stuck">The zoom service is switched on but not running</string>
+    <string name="ui_service_stuck_summary">It may still be starting. If this does not change in a few seconds, use a button below.</string>
+    <string name="ui_turn_on">Turn it on</string>
+    <string name="ui_turn_on_summary">Switches the zoom service on for you.</string>
+    <string name="ui_open_accessibility">Open accessibility settings</string>
+    <string name="ui_open_accessibility_summary">Find ISA FrameX TV in the list there and switch it on.</string>
+    <string name="ui_service_turning_on">Turning the zoom service on&#8230;</string>
+    <string name="ui_service_not_allowed">Android did not let the app switch it on. Open the accessibility settings and switch it on there.</string>
+    <string name="ui_service_slow">The zoom service has not started. Open the accessibility settings and switch ISA FrameX TV off and on again, or restart the projector.</string>
+    <string name="ui_service_no_settings">That page cannot be opened from here on this projector. Go to Settings &gt; System &gt; Accessibility and switch on ISA FrameX TV.</string>
+
+    <!-- The helper: on Status and in step 2 of Set up. -->
+    <string name="ui_helper_linked">The helper is linked</string>
+    <string name="ui_helper_not_linked">The helper is not linked</string>
+    <string name="ui_helper_not_linked_summary">Without it the app zooms with Android\'s magnifier. The helper is started in Set up.</string>
+    <string name="ui_display_both">Drawn at %1$s, projected at %2$s.</string>
+    <string name="ui_display_one">Screen size: %1$s.</string>
+
+    <!-- Status. -->
+    <string name="ui_status_later">The rest shows here once the zoom service is on</string>
+    <string name="ui_status_method">Zoom method</string>
+    <string name="ui_status_method_none">None ready</string>
+    <string name="ui_status_method_none_summary">Nothing can be zoomed right now.</string>
+    <string name="ui_status_titles_yes">Films are recognised by title</string>
+    <string name="ui_status_titles_no">Films are not recognised by title</string>
+    <string name="ui_status_titles_no_summary">A zoom then lasts until you leave the app, unless you save it for the whole app. Seeing titles is allowed when the helper is started for the first time.</string>
+    <string name="ui_status_screen_yes">The screen can be looked at for black bars</string>
+    <string name="ui_status_screen_no">The screen cannot be looked at</string>
+    <string name="ui_status_screen_no_summary">Black bars are not found by themselves. Open the panel and set Zoom to 2.39:1 or another shape.</string>
+    <string name="ui_status_front">Last video app</string>
+    <string name="ui_status_front_none">None yet</string>
+    <string name="ui_status_front_none_summary">Play a film in any app, then look here again.</string>
+    <string name="ui_status_not_playing">Nothing is playing.</string>
+    <string name="ui_status_zoom">Zoom there</string>
+    <string name="ui_zoom_none">None</string>
+    <string name="ui_zoom_one">%1$d%%</string>
+    <string name="ui_zoom_two">Width %1$d%%, height %2$d%%</string>
+    <string name="ui_status_quality">Picture quality there</string>
+    <string name="ui_status_quality_none">Not known yet. It shows here after a film has played with the helper linked.</string>
+    <string name="ui_status_no_problem">No problems</string>
+    <string name="ui_status_problem">Last problem</string>
+
+    <!-- Set up, step 1. -->
+    <string name="ui_setup_step1">Step 1: turn on the zoom service</string>
+    <string name="ui_setup_magnifier_title">This step alone is enough to zoom</string>
+    <string name="ui_setup_magnifier">The app then uses Android\'s magnifier. It works at once, but it may draw an orange frame around the picture and it cannot stretch.</string>
+
+    <!-- Set up, step 2. -->
+    <string name="ui_setup_step2">Step 2: the helper, for the clean, full-quality zoom</string>
+    <string name="ui_setup_helper_todo">The rows below start it.</string>
+    <string name="ui_setup_helper_needs_service">This can only show once the zoom service is on.</string>
+    <string name="ui_setup_guide_title">Before the first start</string>
+    <string name="ui_setup_guide">Turn on Developer options: in Settings &gt; System &gt; About, press OK seven times on \"Android TV OS build\". Then turn on USB debugging in Developer options.</string>
+    <string name="ui_setup_dev_on">Developer options are on</string>
+    <string name="ui_setup_dev_off">Developer options are off</string>
+    <string name="ui_setup_dev_unknown">Developer options</string>
+    <string name="ui_setup_dev_on_summary">Press OK to open them.</string>
+    <string name="ui_setup_dev_off_summary">Press OK to open About. There, press OK seven times on \"Android TV OS build\".</string>
+    <string name="ui_setup_dev_unknown_summary">This version of Android does not tell apps whether they are on. Press OK to open About.</string>
+    <string name="ui_setup_debug_on">USB debugging is on</string>
+    <string name="ui_setup_debug_off">USB debugging is off</string>
+    <string name="ui_setup_debug_unknown">USB debugging</string>
+    <string name="ui_setup_debug_on_summary">Press OK to open Developer options.</string>
+    <string name="ui_setup_debug_off_summary">Press OK to open Developer options and turn it on there.</string>
+    <string name="ui_setup_debug_unknown_summary">This version of Android does not tell apps whether it is on. Press OK to open Developer options.</string>
+    <string name="ui_setup_no_page">That page cannot be opened from here on this projector. Look for it in the projector\'s Settings, under System.</string>
+    <string name="ui_setup_start">Start the helper</string>
+    <string name="ui_setup_start_summary">Android asks once whether to allow debugging. Tick \"Always allow from this computer\", then choose Allow or OK.</string>
+    <string name="ui_setup_start_allow">Let the app start the helper after a restart</string>
+    <string name="ui_setup_start_allow_summary">The helper runs now, but Android has yet to allow this app to start it again. Press OK, tick \"Always allow from this computer\", then choose Allow or OK.</string>
+    <string name="ui_setup_start_linked">The helper is linked already. It does not need starting again.</string>
+    <string name="ui_setup_stop">Stop trying</string>
+    <string name="ui_setup_running">The helper is being started. Press OK to give up.</string>
+    <string name="ui_setup_asking">Android is asking whether to allow debugging. Tick \"Always allow from this computer\", then move to Allow and press OK. Cancel may be highlighted first.</string>
+    <string name="ui_setup_stopped">Stopped trying.</string>
+    <string name="ui_setup_step_connecting">Connecting&#8230;</string>
+    <string name="ui_setup_step_starting">Starting the helper&#8230;</string>
+    <string name="ui_setup_step_done">The helper is running.</string>
+    <string name="ui_setup_step_failed">The helper did not start.</string>
+    <string name="ui_setup_allowed">Android has allowed this app before</string>
+    <string name="ui_setup_allowed_summary">If \"Always allow from this computer\" was ticked, later starts need no question.</string>
+    <string name="ui_setup_not_allowed">Android has not allowed this app yet</string>
+    <string name="ui_setup_not_allowed_summary">It asks the first time the helper is started.</string>
+    <string name="ui_setup_failure">The last start did not work</string>
+    <string name="ui_setup_computer_title">If the helper will not start</string>
+    <string name="ui_setup_computer">On some projectors this first start has to be done once from a computer, with the install script that comes with the app.</string>
+
+    <!-- Set up, step 3. The gap takes "hold Back" or whatever the button has been changed to. -->
+    <string name="ui_setup_step3">Step 3: try it</string>
+    <string name="ui_setup_test">Play the test film</string>
+    <string name="ui_setup_test_summary">The zoom comes a few seconds after the last button press. While the film plays, %1$s to open the panel.</string>
+    <string name="ui_setup_test_needs_service">Do step 1 first. Without the zoom service the film plays, but nothing is zoomed.</string>
+    <string name="ui_setup_test_failed">The test film could not be started.</string>
+
+    <!-- Zoom settings. -->
+    <string name="ui_zoom_enabled">Zoom</string>
+    <string name="ui_zoom_enabled_summary">When this is off, the app never zooms.</string>
+    <string name="ui_zoom_auto">Find black bars by itself</string>
+    <string name="ui_zoom_auto_summary">Looks at the picture and removes the bars without being asked.</string>
+    <string name="ui_zoom_method">Zoom method</string>
+    <string name="ui_zoom_method_summary">How the screen is zoomed. Help says how the methods differ.</string>
+    <string name="ui_zoom_peek">Show menus whole while buttons are pressed</string>
+    <string name="ui_zoom_peek_summary">Takes the zoom off while you use the remote, so that an app\'s menus are not cut off.</string>
+    <string name="ui_zoom_peek_time">Zoom again after</string>
+    <string name="ui_zoom_peek_time_summary">How long after the last button press the zoom comes back.</string>
+    <string name="ui_zoom_settle">Wait before zooming</string>
+    <string name="ui_zoom_settle_summary">How long a film must have been playing before the zoom goes on.</string>
+    <string name="ui_zoom_glide">Glide</string>
+    <string name="ui_zoom_glide_summary">How the zoom moves in and out.</string>
+    <string name="ui_zoom_paused">Take the zoom off while paused</string>
+    <string name="ui_zoom_paused_summary">Shows the whole picture while a film is paused.</string>
+    <string name="ui_zoom_note">Show a note when the zoom changes</string>
+    <string name="ui_zoom_note_summary">A short line at the edge of the picture that goes away by itself. Where the bars cannot be found, it says how to open the panel.</string>
+    <string name="ui_zoom_new_heading">For films without a choice of their own</string>
+    <string name="ui_zoom_shape">Fill by</string>
+    <string name="ui_zoom_shape_summary">How a picture is made to fill a screen of another shape.</string>
+    <string name="ui_zoom_subtitles">Keep subtitles</string>
+    <string name="ui_zoom_subtitles_summary">Keeps the strip under the picture on screen, for subtitles shown in the lower black bar.</string>
+    <string name="ui_zoom_remember">Remember choices for</string>
+    <string name="ui_zoom_remember_summary">Where a choice made in the panel is kept, unless you say otherwise there.</string>
+    <string name="ui_zoom_helper_heading">Helper</string>
+    <string name="ui_zoom_boot">Start the helper after a restart</string>
+    <string name="ui_zoom_boot_summary">Starts the helper by itself when the projector has restarted. Works once Android has allowed the app, see Set up.</string>
+
+    <!-- The zoom methods. -->
+    <string name="ui_engine_auto">Automatic</string>
+    <string name="ui_engine_crop">Display</string>
+    <string name="ui_engine_oversize">Display (oversize)</string>
+    <string name="ui_engine_video">Video chip</string>
+    <string name="ui_engine_magnify">Magnifier</string>
+    <string name="ui_engine_auto_summary">Uses the best one that is ready.</string>
+    <string name="ui_engine_crop_summary">Needs the helper. Sharpest, no frame, can stretch.</string>
+    <string name="ui_engine_oversize_summary">Needs the helper. For when Display leaves a film unzoomed.</string>
+    <string name="ui_engine_video_summary">Needs the helper and a projector that allows it. Enlarges only the film: menus and subtitles keep their size.</string>
+    <string name="ui_engine_magnify_summary">Needs no helper. May draw an orange frame, cannot stretch.</string>
+
+    <!-- How fast the zoom glides. -->
+    <string name="ui_glide_off">Off</string>
+    <string name="ui_glide_off_summary">The zoom jumps.</string>
+    <string name="ui_glide_fast">Fast</string>
+    <string name="ui_glide_medium">Medium</string>
+    <string name="ui_glide_slow">Slow</string>
+
+    <!-- The shapes. -->
+    <string name="ui_shape_crop">Crop</string>
+    <string name="ui_shape_balanced">Balanced</string>
+    <string name="ui_shape_stretch">Stretch</string>
+    <string name="ui_shape_crop_summary">Shapes stay right. The edges of the picture are cut off.</string>
+    <string name="ui_shape_balanced_summary">A little is cut off and a little is stretched.</string>
+    <string name="ui_shape_stretch_summary">Nothing is cut off. Shapes are stretched.</string>
+
+    <!-- Where a choice is remembered. -->
+    <string name="ui_remember_title">This film</string>
+    <string name="ui_remember_app">This app</string>
+    <string name="ui_remember_none">Not at all</string>
+    <string name="ui_remember_title_summary">Only the film or show that is playing.</string>
+    <string name="ui_remember_app_summary">Everything in the app that has no choice of its own.</string>
+    <string name="ui_remember_none_summary">Forgotten when the film ends.</string>
+
+    <!-- Remote button. The gaps in the first three take the name of a button: "Hold Back". The
+         next three are the same for the middle of a sentence. -->
+    <string name="ui_hotkey_hold">Hold %1$s</string>
+    <string name="ui_hotkey_once">Press %1$s</string>
+    <string name="ui_hotkey_twice">Press %1$s twice</string>
+    <string name="ui_hotkey_hold_mid">hold %1$s</string>
+    <string name="ui_hotkey_once_mid">press %1$s</string>
+    <string name="ui_hotkey_twice_mid">press %1$s twice</string>
+    <string name="ui_remote_panel_heading">The panel</string>
+    <string name="ui_remote_panel_now">The panel opens with</string>
+    <string name="ui_remote_panel_summary">The panel is where you pick the zoom while a film plays.</string>
+    <string name="ui_remote_change">Change</string>
+    <string name="ui_remote_change_summary">Pick a button, then how to press it.</string>
+    <string name="ui_remote_default">Back to the default</string>
+    <string name="ui_remote_default_clash">%1$s already switches the zoom on and off. Change or remove that button first.</string>
+    <string name="ui_remote_saved_panel">The panel now opens when you %1$s.</string>
+    <string name="ui_remote_saved_toggle">The zoom now switches on and off when you %1$s.</string>
+    <string name="ui_remote_toggle_heading">Zoom on and off (optional)</string>
+    <string name="ui_remote_toggle_now">The zoom switches on and off with</string>
+    <string name="ui_remote_toggle_summary">A second button, for switching the zoom without opening the panel. Where the bars cannot be found, it uses the shape you last picked in that app, or 2.39:1.</string>
+    <string name="ui_remote_none">No button</string>
+    <string name="ui_remote_toggle_choose">Choose a button</string>
+    <string name="ui_remote_toggle_remove">Remove this button</string>
+    <string name="ui_remote_toggle_removed">The button for zoom on and off was removed.</string>
+
+    <!-- Waiting for the button. -->
+    <string name="ui_capture_title">Press a button</string>
+    <string name="ui_capture_what">Press the button you want to use</string>
+    <string name="ui_capture_how">Any button on the remote except the arrows and OK. Until one has been pressed every button is taken, so Back does nothing here.</string>
+    <string name="ui_capture_waiting">Waiting for a button</string>
+    <plurals name="ui_seconds_left">
+        <item quantity="one">%d second left</item>
+        <item quantity="other">%d seconds left</item>
+    </plurals>
+    <string name="ui_capture_timeout">No button was pressed. Nothing was changed.</string>
+    <string name="ui_capture_unusable">That button cannot be used. Press another one.</string>
+    <string name="ui_capture_steers">The arrows and OK are needed for getting around. Press another button.</string>
+
+    <!-- How the button is pressed. The gaps take the name of the button. -->
+    <string name="ui_gesture_title">How to press %1$s</string>
+    <string name="ui_gesture_hold">Hold it</string>
+    <string name="ui_gesture_hold_summary">Held down for about half a second.</string>
+    <string name="ui_gesture_twice">Press it twice</string>
+    <string name="ui_gesture_twice_summary">Two quick presses.</string>
+    <string name="ui_gesture_once">Press it once</string>
+    <string name="ui_gesture_once_summary">Apps no longer get this button then.</string>
+    <string name="ui_gesture_once_moving">Not for this button. It is needed for getting around.</string>
+    <string name="ui_gesture_once_sound">Not for this button. It is needed for the sound.</string>
+    <string name="ui_gesture_refuse_moving">A single press of %1$s cannot be taken: without it you could not get around. Hold it or press it twice.</string>
+    <string name="ui_gesture_refuse_sound">A single press of %1$s cannot be taken: without it you could not change the sound. Hold it or press it twice.</string>
+    <string name="ui_gesture_other">Pick another button</string>
+    <string name="ui_gesture_other_summary">Goes back to waiting for a button.</string>
+    <string name="ui_gesture_clash_toggle">That button already switches the zoom on and off. Pick another button.</string>
+    <string name="ui_gesture_clash_panel">That button already opens the panel. Pick another button.</string>
+
+    <!-- Saved films. -->
+    <string name="ui_saved_loading">Looking&#8230;</string>
+    <string name="ui_saved_failed">The saved films could not be read</string>
+    <string name="ui_saved_none">Nothing is saved yet</string>
+    <string name="ui_saved_none_summary">A zoom you pick in the panel while a film plays shows up here.</string>
+    <plurals name="ui_saved_count">
+        <item quantity="one">%d saved choice</item>
+        <item quantity="other">%d saved choices</item>
+    </plurals>
+    <string name="ui_saved_forget_all">Forget all</string>
+    <string name="ui_saved_apps">Whole apps</string>
+    <string name="ui_saved_films">Films</string>
+    <string name="ui_saved_whole_app">Whole app</string>
+    <string name="ui_saved_what_app">Everything in %1$s</string>
+    <string name="ui_saved_what_film">%1$s, in %2$s</string>
+    <string name="ui_saved_forget_title">Forget this choice?</string>
+    <string name="ui_saved_forget">Forget it</string>
+    <string name="ui_saved_keep">Keep it</string>
+    <string name="ui_saved_forgotten">Forgotten.</string>
+    <string name="ui_saved_forget_all_title">Forget all?</string>
+    <string name="ui_saved_forget_all_what">Everything the app remembers about films and apps will be forgotten</string>
+    <string name="ui_saved_forget_all_detail">This cannot be undone.</string>
+    <string name="ui_saved_keep_all">Keep everything</string>
+    <string name="ui_saved_all_forgotten">Everything was forgotten.</string>
+
+    <!-- A remembered choice in short sentences, put one after the other. -->
+    <string name="ui_profile_off">Zoom off.</string>
+    <string name="ui_profile_auto">Automatic zoom.</string>
+    <string name="ui_profile_aspect">Zoom for a %1$s picture.</string>
+    <string name="ui_profile_crop">Cropped to fit.</string>
+    <string name="ui_profile_balanced">Half cropped, half stretched.</string>
+    <string name="ui_profile_stretch">Stretched to fit.</string>
+    <string name="ui_profile_fill">Goes %1$d%% of the way to a full screen.</string>
+    <string name="ui_profile_extra">%1$d%% extra zoom.</string>
+    <string name="ui_profile_up">Moved up.</string>
+    <string name="ui_profile_down">Moved down.</string>
+    <string name="ui_profile_subtitles">Room kept for subtitles.</string>
+
+    <!-- Help. The gap in ui_help_use_panel takes "Hold Back" or whatever the button has been changed to. -->
+    <string name="ui_help_version">Version %1$s</string>
+    <string name="ui_help_use_heading">How to use it</string>
+    <string name="ui_help_use_start">Start a film in any app</string>
+    <string name="ui_help_use_start_summary">Black bars are found and removed by themselves where that is possible. Netflix and some other apps hide their picture, so there you pick the zoom.</string>
+    <string name="ui_help_use_panel">%1$s while it plays</string>
+    <string name="ui_help_use_panel_summary">The panel opens over the film. If the bars are still there, press Right once: 2.39:1 is the shape of most cinema films. Press Right again for other shapes, and Back when it looks right.</string>
+    <string name="ui_help_use_shape">Pick how it fills the screen</string>
+    <string name="ui_help_use_shape_summary">This is Fill by in the panel. Crop keeps shapes right and cuts off the edges. Stretch cuts nothing off. Balanced is half way between.</string>
+    <string name="ui_help_use_remembered">It is remembered</string>
+    <string name="ui_help_use_remembered_summary">The next time that film plays, it is zoomed the same way.</string>
+    <string name="ui_help_open_panel">Open the panel now</string>
+    <string name="ui_help_open_panel_summary">Shows the panel over this screen, to see what is in it.</string>
+    <string name="ui_help_panel_needs_service">Turn on the zoom service first. Set up shows how.</string>
+    <string name="ui_help_methods_heading">How the zoom methods differ</string>
+    <string name="ui_help_method_crop">Needs the helper. The sharpest picture, no frame around it, and it can stretch.</string>
+    <string name="ui_help_method_oversize">Needs the helper too. On most projectors it gives the same picture as Display. Try it when Display leaves a film unzoomed.</string>
+    <string name="ui_help_method_magnify">Android\'s own magnifier. Needs no helper, but it may draw an orange frame around the picture and cannot stretch.</string>
+    <string name="ui_help_method_auto">Uses the best method that is ready.</string>
+</resources>

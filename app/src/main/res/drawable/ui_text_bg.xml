@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind a row that only tells something: nothing at rest, so it reads as plain text, and the
+     same light colour as every other row when it has focus, so the viewer never loses their place. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ui_focus" />
+            <corners android:radius="@dimen/ui_corner" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="@dimen/ui_corner" />
+        </shape>
+    </item>
+</selector>

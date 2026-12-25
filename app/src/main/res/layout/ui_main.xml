@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's one screen: the sections on the left, the chosen section's page on the right.
+     Each side is a FocusColumn, which keeps the remote's arrows inside itself; moving between the
+     two sides is done in code (see ui/Screen.kt). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/ui_safe_h"
+    android:paddingTop="@dimen/ui_safe_v"
+    android:paddingEnd="@dimen/ui_safe_h"
+    android:paddingBottom="@dimen/ui_safe_v">
+
+    <com.isa.framextv.ui.FocusColumn
+        android:id="@+id/ui_nav"
+        android:layout_width="@dimen/ui_nav_width"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/ui_title_gap"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/ui_mark_size"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/ui_row_pad_h"
+            android:paddingEnd="0dp">
+
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ui_mark" />
+
+            <TextView
+                style="@style/ui_app_name"
+                android:text="@string/app_name" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ui_nav_status"
+            style="@style/ui_nav_item"
+            android:text="@string/ui_nav_status" />
+
+        <TextView
+            android:id="@+id/ui_nav_setup"
+            style="@style/ui_nav_item"
+            android:text="@string/ui_nav_setup" />
+
+        <TextView
+            android:id="@+id/ui_nav_zoom"
+            style="@style/ui_nav_item"
+            android:text="@string/ui_nav_zoom" />
+
+        <TextView
+            android:id="@+id/ui_nav_remote"
+            style="@style/ui_nav_item"
+            android:text="@string/ui_nav_remote" />
+
+        <TextView
+            android:id="@+id/ui_nav_saved"
+            style="@style/ui_nav_item"
+            android:text="@string/ui_nav_saved" />
+
+        <TextView
+            android:id="@+id/ui_nav_help"
+            style="@style/ui_nav_item"
+            android:text="@string/ui_nav_help" />
+    </com.isa.framextv.ui.FocusColumn>
+
+    <com.isa.framextv.ui.FocusColumn
+        android:id="@+id/ui_content"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/ui_column_gap"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/ui_page_title"
+            style="@style/ui_page_title" />
+
+        <!-- Read out by a screen reader when it changes: it is the answer to the last button. -->
+        <TextView
+            android:id="@+id/ui_page_notice"
+            style="@style/ui_page_notice"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/ui_pages"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </com.isa.framextv.ui.FocusColumn>
+</LinearLayout>

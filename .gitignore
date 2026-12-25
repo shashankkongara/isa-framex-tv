@@ -1,0 +1,22 @@
+# Build output and caches
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+
+# This machine only
+local.properties
+.DS_Store
+.idea/
+
+# Never in here: signing keys, device logs, pictures of the screen, vendor files
+*.jks
+*.keystore
+*.log
+framex-fingerprint-*.txt
+framex-diagnose-*
+tools/dev/out/
+Screenshot_*.png
+*.so
+__pycache__/
