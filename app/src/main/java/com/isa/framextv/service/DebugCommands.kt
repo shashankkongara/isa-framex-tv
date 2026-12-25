@@ -35,6 +35,7 @@ import java.util.concurrent.Executor
  *   about screenshots) and measure again
  * - layers: the front app's layers, to the log and to layers.txt
  * - helper --es line "<request>": a raw request to the helper; the reply goes to the log
+ * - align [--ez practice true]: open the alignment screen; with practice, no projector is moved (see [FrameXService])
  * - shot [--es name <file name>]: save a screenshot as PNG
  *
  * Files go to the app's external files folder. Called on the main thread; file work is done on

@@ -17,6 +17,7 @@ internal enum class Section(
     STATUS("status", R.id.ui_nav_status),
     SETUP("setup", R.id.ui_nav_setup),
     ZOOM("zoom", R.id.ui_nav_zoom),
+    ALIGN("align", R.id.ui_nav_align),
     REMOTE("remote", R.id.ui_nav_remote),
     SAVED("saved", R.id.ui_nav_saved),
     HELP("help", R.id.ui_nav_help);

@@ -65,7 +65,7 @@ class MarkFinderTest {
         }
         val r = WallFinder.find(photos)
         assertTrue("$r", r is WallFinder.Result.Found)
-        val c = PicturePlan((r as WallFinder.Result.Found).wall, w, h, Reach(220.0, 180.0)).corners(1.0)!!.all.map { truth.map(it)!! }
+        val c = PicturePlan((r as WallFinder.Result.Found).wall, Reach.HISENSE).corners(1.0)!!.all.map { truth.map(it)!! }
         // On the true wall: opposite sides equally long, and both diagonals too.
         fun len(a: Int, b: Int) = hypot(c[a].x - c[b].x, c[a].y - c[b].y)
         return maxOf(Math.abs(len(0, 1) - len(2, 3)), Math.abs(len(0, 2) - len(1, 3)), Math.abs(len(0, 3) - len(1, 2)))

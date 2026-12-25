@@ -61,10 +61,17 @@ internal object KeyInjector {
         return false
     }
 
-    private fun send(link: Direct, keyCode: Int, action: Int, time: Long): Boolean {
+    /** One half of a press, or a repeat of a held key. For moving a corner, where holding means larger steps. */
+    @Synchronized
+    fun event(keyCode: Int, down: Boolean, repeat: Int, downTime: Long): Boolean {
+        val link = direct ?: findDirect()?.also { direct = it } ?: return false
+        return send(link, keyCode, if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, SystemClock.uptimeMillis(), repeat, downTime)
+    }
+
+    private fun send(link: Direct, keyCode: Int, action: Int, time: Long, repeat: Int = 0, downTime: Long = time): Boolean {
         return try {
             val event = KeyEvent(
-                time, time, action, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
+                downTime, time, action, keyCode, repeat, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
                 KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD,
             )
             if (link.inject.invoke(link.manager, event, MODE_ASYNC) == true) {

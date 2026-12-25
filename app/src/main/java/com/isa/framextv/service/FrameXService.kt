@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import com.isa.framextv.adb.AdbStarter
+import com.isa.framextv.align.AlignSession
 import com.isa.framextv.boot.ServiceKeeper
 import com.isa.framextv.data.ProfileStore
 import com.isa.framextv.data.Settings
@@ -55,6 +56,9 @@ class FrameXService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private var parts: Parts? = null
 
+    /** The alignment screen while it is open. */
+    private var align: AlignSession? = null
+
     /** The helper has been linked since the service started, so it is wanted whatever the setting for restarts says. */
     private var wasLinked = false
 
@@ -62,6 +66,8 @@ class FrameXService : AccessibilityService() {
     private var setupAsked = false
 
     private val handle = object : ServiceHandle {
+        override fun align() = onMain { startAligning(practice = false) }
+
         override fun openPanel() = onMain { parts?.controller?.openPanel() }
 
         override fun captureNextKey(onKey: ((KeyEvent) -> Unit)?) = onMain { parts?.router?.captureNextKey(onKey) }
@@ -126,7 +132,10 @@ class FrameXService : AccessibilityService() {
         override fun onReceive(context: Context, intent: Intent) {
             guarded("screen") {
                 when (intent.action) {
-                    Intent.ACTION_SCREEN_OFF -> parts?.controller?.screenOff()
+                    Intent.ACTION_SCREEN_OFF -> {
+                        align?.end()
+                        parts?.controller?.screenOff()
+                    }
                     Intent.ACTION_SCREEN_ON -> parts?.controller?.screenOn()
                 }
             }
@@ -136,7 +145,18 @@ class FrameXService : AccessibilityService() {
     private val debugReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             guarded("debug command") {
-                if (intent.action == ACTION_DEBUG) parts?.debug?.run(intent)
+                if (intent.action != ACTION_DEBUG) return@guarded
+                // While the picture is aligned, simulated buttons go there, like real ones do.
+                val aligning = align
+                when (intent.getStringExtra("do")) {
+                    "align" -> startAligning(intent.getBooleanExtra("practice", false))
+                    "key" -> if (aligning == null) parts?.debug?.run(intent) else {
+                        val code = intent.getIntExtra("code", 0)
+                        aligning.onKey(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                        aligning.onKey(KeyEvent(KeyEvent.ACTION_UP, code))
+                    }
+                    else -> parts?.debug?.run(intent)
+                }
             }
         }
     }
@@ -162,6 +182,12 @@ class FrameXService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent?): Boolean {
         if (event == null) return false
+        val aligning = align
+        if (aligning != null) {
+            var taken = true
+            guarded("align key") { taken = aligning.onKey(event) }
+            return taken
+        }
         return parts?.router?.onKeyEvent(event) ?: false
     }
 
@@ -241,7 +267,16 @@ class FrameXService : AccessibilityService() {
         Log.i(TAG, "connected")
     }
 
+    private fun startAligning(practice: Boolean) {
+        if (align != null || parts == null) return
+        parts?.controller?.closePanel()
+        val session = AlignSession(this, practice) { align = null }
+        align = session
+        if (!session.start()) align = null
+    }
+
     private fun takeDown() {
+        guarded("align end") { align?.end() }
         val p = parts ?: return
         parts = null
         main.removeCallbacksAndMessages(null)

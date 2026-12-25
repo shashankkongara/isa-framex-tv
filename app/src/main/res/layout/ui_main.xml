@@ -56,6 +56,11 @@
             android:text="@string/ui_nav_zoom" />
 
         <TextView
+            android:id="@+id/ui_nav_align"
+            style="@style/ui_nav_item"
+            android:text="@string/ui_nav_align" />
+
+        <TextView
             android:id="@+id/ui_nav_remote"
             style="@style/ui_nav_item"
             android:text="@string/ui_nav_remote" />

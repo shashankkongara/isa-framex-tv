@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_nav_align">Align picture</string>
+    <string name="align_page_what">Make the picture straight</string>
+    <string name="align_page_what_summary">Works on a bare wall. Use your phone\'s camera, or move every corner and edge by hand.</string>
+    <string name="align_page_open">Start aligning</string>
+    <string name="align_page_open_summary">Shows a test picture. Your film stops while you align.</string>
+    <string name="align_page_needs_service">Switch the zoom service on first, in Set up.</string>
+    <string name="align_page_needs_helper">The helper is not running. Start it in Set up.</string>
+    <string name="align_page_tip">Before you start</string>
+    <string name="align_page_tip_summary">Put the projector level and turn it so that the picture is as straight as it gets. The correction can only do the rest.</string>
+
+    <string name="align_title">Align picture</string>
+    <string name="align_opening">Reading the corners…</string>
+    <string name="align_closing">Saving…</string>
+    <string name="align_moving">The corners are moving…</string>
+    <string name="align_failed">This did not work. The picture stays as it is. Press Back and try again.</string>
+    <string name="align_hint_menu">Up and down: choose · Back: save and close</string>
+    <string name="align_hint_handle">Arrows: move · OK: done</string>
+    <string name="align_row_auto">Auto, with your phone</string>
+    <string name="align_row_size">Size</string>
+    <string name="align_row_handle">Move by hand</string>
+    <string name="align_row_step">Step</string>
+    <string name="align_row_undo">Undo</string>
+    <string name="align_row_plain">Remove all correction</string>
+    <string name="align_row_done">Save and close</string>
+    <string name="align_size">‹ %1$d %% ›</string>
+    <string name="align_size_none">not possible here</string>
+    <string name="align_step">‹ %1$d ›</string>
+    <string name="align_choice">‹ %1$s ›</string>
+    <string name="align_top_left">Top left corner</string>
+    <string name="align_top">Top edge</string>
+    <string name="align_top_right">Top right corner</string>
+    <string name="align_right">Right edge</string>
+    <string name="align_bottom_right">Bottom right corner</string>
+    <string name="align_bottom">Bottom edge</string>
+    <string name="align_bottom_left">Bottom left corner</string>
+    <string name="align_left">Left edge</string>
+
+    <string name="align_photo_scan">Scan with your phone. It must be in the same Wi-Fi.</string>
+    <string name="align_photo_count">Good photos: %1$d of %2$d</string>
+    <string name="align_photo_back">Back: stop</string>
+    <string name="align_photo_no_network">No home network found. Connect the projector to your Wi-Fi first.</string>
+
+    <string name="align_note_photo_good">Good photo. Now take a big step to another spot and take the next one.</string>
+    <string name="align_note_photo_move_on">One more photo, please, from a spot further away from the others.</string>
+    <string name="align_note_photo_no_marks">Not all 15 dots were found. Get the whole picture into the photo, with nothing in front of it.</string>
+    <string name="align_note_photo_no_lens">This photo has lost its camera details. Take it with the button on this page.</string>
+    <string name="align_note_photo_unreadable">This photo cannot be opened. Please take another one.</string>
+    <string name="align_note_photo_wait">Wait until the picture stands still, then take the photo again.</string>
+    <string name="align_note_aligned">Aligned. Left and right change the size.</string>
+    <string name="align_note_too_crooked">The picture is too crooked for the correction. Turn or level the projector a little and try again.</string>
+    <string name="align_note_photos_disagree">The photos do not fit together. Please start again with the first photo and do not zoom.</string>
+    <string name="align_note_at_end">It cannot go further.</string>
+
+    <string name="align_web_title">Align picture</string>
+    <string name="align_web_1">Stand on the left side of the room. Take a photo of the whole picture on the wall.</string>
+    <string name="align_web_2">Do the same from the right side.</string>
+    <string name="align_web_3">Do it once more from the middle, holding the phone high up.</string>
+    <string name="align_web_lens">Use the normal camera (1x) and do not zoom.</string>
+    <string name="align_web_button">Take photo</string>
+    <string name="align_web_sending">Looking at the photo…</string>
+    <string name="align_web_lost">The projector did not answer. Is the picture with the dots still on the wall?</string>
+</resources>

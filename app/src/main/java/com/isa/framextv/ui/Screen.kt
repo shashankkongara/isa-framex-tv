@@ -263,6 +263,7 @@ internal class Screen(override val activity: Activity) : PageHost {
         Section.STATUS -> StatusPage(this)
         Section.SETUP -> SetupPage(this)
         Section.ZOOM -> ZoomSettingsPage(this)
+        Section.ALIGN -> AlignPage(this)
         Section.REMOTE -> RemotePage(this)
         Section.SAVED -> SavedPage(this)
         Section.HELP -> HelpPage(this)

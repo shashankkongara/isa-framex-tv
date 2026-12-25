@@ -11,6 +11,9 @@ interface ServiceHandle {
     /** Opens the quick panel over whatever is on screen. */
     fun openPanel()
 
+    /** Opens the screen that straightens the picture. */
+    fun align()
+
     /**
      * The next remote button press goes to [onKey] instead of to apps (used to learn a hotkey).
      * Pass null to stop waiting.

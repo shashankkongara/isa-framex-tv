@@ -1,6 +1,8 @@
 package com.isa.framextv.helper
 
 import com.isa.framextv.core.Spot
+import com.isa.framextv.core.align.Corners
+import com.isa.framextv.core.align.Pt
 import java.io.IOException
 import java.io.InputStream
 
@@ -123,6 +125,18 @@ internal sealed class Command {
     /** Press the key with Android key code [code]. */
     data class Key(val code: Int) : Command()
 
+    /** Open the maker's correction page and read the corners. */
+    data object AlignOpen : Command()
+
+    /** Say how the session with the correction page stands. */
+    data object AlignState : Command()
+
+    /** Bring the corners to [corners]. */
+    data class AlignMove(val corners: Corners) : Command()
+
+    /** Save the corners and leave the correction page. */
+    data object AlignClose : Command()
+
     /** Run one of the fixed shell tasks. */
     data class Shell(val task: ShellTask) : Command()
 
@@ -160,6 +174,7 @@ internal sealed class Command {
                 "SET" -> set(args)
                 "RESET" -> reset(args)
                 "KEY" -> key(args)
+                "ALIGN" -> align(args)
                 "SH" -> shell(args)
                 else -> Invalid("unknown command")
             }
@@ -203,6 +218,23 @@ internal sealed class Command {
             if (code == null || code !in 1..Wire.MAX_KEY_CODE) return Invalid("bad key code")
             return Key(code)
         }
+
+        private fun align(args: List<String>): Command = when {
+            args == listOf("OPEN") -> AlignOpen
+            args == listOf("STATE") -> AlignState
+            args == listOf("CLOSE") -> AlignClose
+            args.size == 5 && args[0] == "MOVE" -> {
+                val points = args.drop(1).map { text ->
+                    val (x, y) = text.split(',').takeIf { it.size == 2 } ?: return Invalid("bad corner")
+                    Pt(whole(x) ?: return Invalid("bad corner"), whole(y) ?: return Invalid("bad corner"))
+                }
+                AlignMove(Corners.of(points))
+            }
+            else -> Invalid("usage: ALIGN <OPEN|STATE|CLOSE|MOVE x,y x,y x,y x,y>")
+        }
+
+        private fun whole(text: String): Double? =
+            text.takeIf { WHOLE.matches(it) }?.toIntOrNull()?.takeIf { it < 4_000 }?.toDouble()
 
         private fun shell(args: List<String>): Command {
             if (args.size != 1) return Invalid("usage: SH <task>")

@@ -72,6 +72,7 @@ internal class Daemon(private val usualPort: Int) {
     private val zoomer = Zoomer()
     private val meter = SpotMeter()
     private val signal = PatientSignal()
+    private val corners = CornerDesk { SystemClock.uptimeMillis() - lastHeard < Protocol.WATCHDOG_MS }
     private val apkPath = Apk.path()
 
     /** In the order they connected. Guarded by itself. */
@@ -256,6 +257,10 @@ internal class Daemon(private val usualPort: Int) {
         is Command.Reset -> answer(zoomer.reset(command.durationMs))
         is Command.Key ->
             if (KeyInjector.press(command.code)) "OK" else "ERR ${KeyInjector.lastError ?: "the key was not taken"}"
+        Command.AlignOpen -> corners.open()
+        Command.AlignState -> corners.state()
+        is Command.AlignMove -> corners.move(command.corners)
+        Command.AlignClose -> corners.close()
         is Command.Shell -> command.task.run().line()
         // The reply promises the zoom is off, so take it off before answering.
         Command.Quit -> {

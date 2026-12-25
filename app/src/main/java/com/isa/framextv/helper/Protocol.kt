@@ -19,6 +19,12 @@ package com.isa.framextv.helper
  *   client: SPOTS x,y x,y ...        server: OK b b ... (how bright these points of the projected picture are, 0 to 255;
  *                                            x and y in ten-thousandths of the screen. Works when INFO says spots=1)
  *   client: KEY <androidKeyCode>     server: OK            (presses a key as the shell user)
+ *   client: ALIGN OPEN               server: OK            (opens the maker's correction page; then ask for the state)
+ *   client: ALIGN STATE              server: OK state=<closed|opening|ready|moving|closing|failed> [at=x,y;x,y;x,y;x,y] [why=<reason>]
+ *                                            (corners: top left, top right, bottom left, bottom right, in 3840 by 2160 points)
+ *   client: ALIGN MOVE x,y x,y x,y x,y
+ *                                    server: OK            (they move one after the other; a new MOVE replaces the last)
+ *   client: ALIGN CLOSE              server: OK            (saves the corners once they have arrived and leaves the page)
  *   client: SH <name>                server: OK <output>   (one of the fixed commands in [ShellTask])
  *   client: QUIT                     server: OK            (resets the zoom and exits)
  *
