@@ -24,6 +24,7 @@ The code is the truth. If a document is wrong, correct the document.
 | `engine/` | The app's side of the zoom methods and the link to the helper | `EngineConductor`, `HelperChannel` |
 | `helper/` | The process with shell rights | `Protocol`, `Daemon`, `VideoZoom`, `SpotMeter` |
 | `sense/` | What plays, where the video sits, screenshots | `PlaybackSensor`, `LayerProbe`, `FrameSampler` |
+| `align/`, `core/align/` | Straightening the picture: screen, phone photos, the sums. `helper/CornerDriver` moves the corners | `AlignSession`, `WallFinder` |
 | `adb/`, `boot/` | The app's own ADB client; start after a restart | `StartFlow`, `ServiceKeeper` |
 | `hud/`, `ui/`, `data/` | Quick panel; the app's pages and test film; settings | `PanelLogic.kt`, `Screen`, `Settings` |
 

@@ -493,27 +493,42 @@ Written down so that nobody walks them again.
 
 ## Straightening the picture
 
-Looked at on 25 December 2026. Nothing was changed on the projector. **Read** and **measured** mean the
-same as above.
+Found and tried on 25 December 2026.
 
 - The maker has two programs: `com.vt.geometriccorrection` (by hand) and `com.vt.AutoGeometricCorrection`.
 - **Auto** (read): it shows a pattern, takes a photo from a phone through a small web page, and searches the
   photo for the frame of a projection screen (`ScreenFrameDetection`). On a bare wall there is no frame.
-- **By hand** (read): eight points, four corners and four middles of the edges, in points of 3840 x 2160. A
-  short press moves a point by 1, a held button by 5. A corner may go 220 points sideways and 180 up or
-  down from its place, or 100 each way with another DLP chip. Which chip this projector has is not known.
-- The program writes the point and its new place to the log (tag `ScreenAdjustDialogUSB`).
-- The calls are `getLaserManualGraphCorrection`, `setLaserManualGraphCorrection`,
-  `saveLaserGraphCorrection` and `resetLaserGraphCorrection` of `vt_system`, on the maker's message bus. SELinux allows
-  that bus for the maker's own and system apps only; the shell is refused (measured: `denied { find }` for
-  `hidl_sysmw` and `hidl_hspmw`). The app does not try to get round that.
-- The way left is to open the maker's own page and press its buttons. **Not tried yet.**
-- Android lists no camera and no sensors (measured). The laser library speaks of a camera, a distance sensor and a
-  tilt sensor, but it is shared between models. A control for moving the lens is reported as not supported (log).
+- **By hand** (measured): the action `com.vt.manual_correction_start` opens a welcome page, OK leads to the
+  four corners, OK on a corner opens it for moving. A short press moves it by 1 of 3840 by 2160 points; at
+  every fourth repeat of a held button it moves by 5. Each move takes about 0.27 s. Back closes the corner; Back again
+  saves everything and may open the maker's settings menu.
+- **Range** (read): corners go up to 220 points sideways, the upper ones 180 down, the lower ones 70 up, and
+  never out of the picture. So the smallest even size is about 89 %.
+- The page writes the corner and its place to the log (tag `ScreenAdjustDialogUSB`): once before a move, once after it.
+  Its numbers for the corners are 0, 2, 6 and 8, row by row.
+- The calls behind it (`setLaserManualGraphCorrection` and others of `vt_system`) go over the maker's message bus. SELinux
+  opens that bus to the maker's and system apps only (measured: the shell gets `denied { find }`). The app does not
+  try to get round that. It works the page with button presses instead.
+- Android lists no camera and no sensors (measured), and moving the lens is reported as not supported (log).
 
-`core/align/` holds the sums for a straightening without a frame. `WallFinder` finds the true shape from three
-photos taken from different spots; `PicturePlan` works out the corners for every size. Both were tried with
-simulated rooms only, never with a real photo. Nothing in the app uses them yet.
+How the app does it:
+
+| Part | Where |
+|---|---|
+| Works the maker's page, checks every press against the log | `helper/CornerDriver.kt`, `HisenseCornerPage.kt`, `CornerDesk.kt`; commands `ALIGN ...` in `Protocol.kt` |
+| Screen over the maker's page, buttons, photo page for the phone | `align/` |
+| Finds the dots in a photo, the wall's true shape, the corners for each size | `core/align/` |
+
+One photo cannot tell a crooked picture from a crooked view, and two leave two answers. Three photos from different
+spots settle it (`WallFinder`). It needs a flat wall, the lens's focal length from the photo, and a projector that stands
+level: "upright" is taken from the picture's middle line.
+
+What was tried: corners read, picture made 2 % smaller and put back to the very same points, saved (projector); the photo page
+reached over the home network (projector); the whole way from three photos to new corners (emulators, with
+drawn photos). **Not tried: Auto with real photos.**
+
+By hand on the emulator, where no projector moves:
+`adb shell am broadcast -a com.isa.framextv.DEBUG --es do align --ez practice true`
 
 ## Open questions
 
