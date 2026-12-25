@@ -30,7 +30,8 @@ makes).
 9. [Dead ends](#dead-ends)
 10. [Traps](#traps)
 11. [Straightening the picture](#straightening-the-picture)
-12. [Open questions](#open-questions)
+12. [Dolby Vision: a shade where the bars were](#dolby-vision-a-shade-where-the-bars-were)
+13. [Open questions](#open-questions)
 
 ## The device
 
@@ -490,6 +491,9 @@ Written down so that nobody walks them again.
     instead of restoring it (guess, not tried).
 13. **Only call what you know.** The same interfaces hold calls for the laser, the fan and motors. Try
     calls that read first, and never try numbers one after the other.
+14. **A call that only reads can crash the service.** 481 (`getDynamicContrast`) did: the maker's service ended and came back by
+    itself, but knew nothing of the running film until its stream began anew. Do not call it, and try no unknown
+    call while a film is open.
 
 ## Straightening the picture
 
@@ -529,6 +533,24 @@ drawn photos). **Not tried: Auto with real photos.**
 
 By hand on the emulator, where no projector moves:
 `adb shell am broadcast -a com.isa.framextv.DEBUG --es do align --ez practice true`
+
+## Dolby Vision: a shade where the bars were
+
+Found and measured on 25 December 2026, with one film in Netflix and one in Disney+ (Hulu).
+
+- **What is seen:** a zoomed Dolby Vision film has a darker strip along the top and the bottom, with a sharp edge.
+- **Measured** with the light meter on a frozen frame: the strips read 20 to 35 % lower than the same points without the shade.
+  They lie where the black bars were *on the screen* (9.7 % in one film, 5.5 % in the other), not where that part
+  of the film is now. No Android layer lies there.
+- **Cause (guess, but it fits):** a Dolby Vision film carries the place of its picture area ("Level 5"). The chip treats
+  everything outside it as bars, and does so after the zoom. The maker's libraries name a switch for it (`l5off`,
+  read), but the shell may not read the Dolby files.
+- **What helps (measured):** the picture mode **Dolby Vision Game**. The strips are gone and the points inside stay the same
+  within a few percent. It held after the Netflix film was opened anew. Dolby Vision Dark and Custom show the shade like Bright.
+- **Price (log):** Game switches off motion smoothing, noise reduction, gradient smoothing, Dark Detail and Precision Detail.
+- Calls of `IHisVideoApi`: 36 `setPictureMode`, 37 `getPictureMode`. In Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game. The mode is
+  kept per kind of signal, so ordinary films keep theirs. The app does not touch it.
+- Not tried: whether Game stays after the projector is restarted, HDR10 and HDR10+ films, Dolby Vision switched off.
 
 ## Open questions
 
