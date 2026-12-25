@@ -29,7 +29,8 @@ makes).
 8. [Log tags worth reading](#log-tags-worth-reading)
 9. [Dead ends](#dead-ends)
 10. [Traps](#traps)
-11. [Open questions](#open-questions)
+11. [Straightening the picture](#straightening-the-picture)
+12. [Open questions](#open-questions)
 
 ## The device
 
@@ -489,6 +490,30 @@ Written down so that nobody walks them again.
     instead of restoring it (guess, not tried).
 13. **Only call what you know.** The same interfaces hold calls for the laser, the fan and motors. Try
     calls that read first, and never try numbers one after the other.
+
+## Straightening the picture
+
+Looked at on 25 December 2026. Nothing was changed on the projector. **Read** and **measured** mean the
+same as above.
+
+- The maker has two programs: `com.vt.geometriccorrection` (by hand) and `com.vt.AutoGeometricCorrection`.
+- **Auto** (read): it shows a pattern, takes a photo from a phone through a small web page, and searches the
+  photo for the frame of a projection screen (`ScreenFrameDetection`). On a bare wall there is no frame.
+- **By hand** (read): eight points, four corners and four middles of the edges, in points of 3840 x 2160. A
+  short press moves a point by 1, a held button by 5. A corner may go 220 points sideways and 180 up or
+  down from its place, or 100 each way with another DLP chip. Which chip this projector has is not known.
+- The program writes the point and its new place to the log (tag `ScreenAdjustDialogUSB`).
+- The calls are `getLaserManualGraphCorrection`, `setLaserManualGraphCorrection`,
+  `saveLaserGraphCorrection` and `resetLaserGraphCorrection` of `vt_system`, on the maker's message bus. SELinux allows
+  that bus for the maker's own and system apps only; the shell is refused (measured: `denied { find }` for
+  `hidl_sysmw` and `hidl_hspmw`). The app does not try to get round that.
+- The way left is to open the maker's own page and press its buttons. **Not tried yet.**
+- Android lists no camera and no sensors (measured). The laser library speaks of a camera, a distance sensor and a
+  tilt sensor, but it is shared between models. A control for moving the lens is reported as not supported (log).
+
+`core/align/` holds the sums for a straightening without a frame. `WallFinder` finds the true shape from three
+photos taken from different spots; `PicturePlan` works out the corners for every size. Both were tried with
+simulated rooms only, never with a real photo. Nothing in the app uses them yet.
 
 ## Open questions
 
