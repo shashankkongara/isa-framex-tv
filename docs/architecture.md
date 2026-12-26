@@ -110,7 +110,7 @@ dependency is JUnit, for the tests.
 | `sense` | Looks at the system: playback, layers, windows, screenshots | `PlaybackSensor.kt`, `LayerProbe.kt`, `SurfaceFinder.kt`, `FrameSampler.kt` |
 | `adb` | The app's own ADB client, which starts the helper | `StartFlow.kt`, `StartRunner.kt`, `AdbConnection.kt`, `WirelessSwitch.kt` |
 | `boot` | Brings the service and the helper back after a restart | `BootReceiver.kt`, `ServiceKeeper.kt` |
-| `hud` | What is drawn over a film: the panel and the short note | `QuickPanel.kt`, `PanelLogic.kt`, `StatusPill.kt`, `Overlay.kt` |
+| `hud` | What is drawn over a film: the panel and the short note | `QuickPanel.kt`, `PanelLogic.kt`, `PanelCard.kt`, `StatusPill.kt`, `Overlay.kt` |
 | `ui` | The app's own pages and a test film with bars | `Screen.kt`, `SetupPage.kt`, `TestPatternActivity.kt` |
 | `data` | Settings and remembered choices | `Settings.kt`, `ProfileStore.kt` |
 
@@ -347,7 +347,7 @@ first, then the new one starts, without a glide.
 
 - **Fill by:** *Crop* scales both axes the same. *Stretch* scales only the short one. *Balanced* is in between.
 - **Size:** 100 % fills the screen, for every film. It goes from 50 % to 200 % in steps of one percent. Below 100 % thin bars stay and
-  more of the sides is seen, down to the size at which nothing is cut off (74 % for a 2.39:1 film; the panel says "all of it"). Below that the film
+  more of the sides is seen, down to the size at which nothing is cut off (74 % for a 2.39:1 film; the last line of the panel then says "All of the film, nothing cut off"). Below that the film
   gets a smaller place in the middle of the screen, with black all around (`ZoomSpec.size`). Only the video chip can do that; the other
   methods stop at the film's own size. A film without bars has a size too, once it is known that it has none. Films without a choice of
   their own start with the size in the zoom settings (`Settings.defaultSize`).
@@ -488,7 +488,9 @@ A *profile* is what the viewer wants: a choice (Off, Auto or a fixed shape such 
 **Panel** (`hud/QuickPanel.kt`). Hold Back to open it. It is an accessibility overlay that never takes the focus, so the film
 goes on. The service passes the remote's buttons to it.
 
-- At the top: app, title, zoom, bars found, picture quality.
+- At the top: title and app, and a small drawing of the screen with the film on it, made from the zoom that is on. What is cut off
+  hangs over its edge, bars show as gaps. Beside it: zoom or bars found, and the picture quality.
+- Size and Move picture have a scale with a mark at the untouched value, Keep subtitles has a switch. Rows that OK works show an "OK" key.
 - Rows: Zoom, Size, Fill by, Move picture, Keep subtitles, Remember, Compare, Reset to default, Open ISA FrameX TV.
 - "Reset to default" forgets what was changed for this film and its app. What the zoom settings say for new films stays.
 - Up and down choose a row, left and right change it, Back closes it. After 15 seconds without a button it closes by itself.

@@ -4,92 +4,111 @@ import android.content.Context
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.isa.framextv.R
+import kotlin.math.ceil
 
 /**
- * The quick panel's card: the header lines, the rows and the last line. It only draws a
- * [PanelText]; where it sits on screen is [CornerOverlay]'s business, and buttons and the host are
- * [QuickPanel]'s.
+ * The quick panel's card: at the top a small drawing of the film on the screen with the facts beside
+ * it, then the rows in three groups, then the last line. It only draws a [PanelText]; where it sits
+ * on screen is [CornerOverlay]'s business, and buttons and the host are [QuickPanel]'s.
  */
 internal class PanelCard(context: Context) {
 
     /** The card, ready to be put on screen. */
     val view = LinearLayout(context)
 
+    private val res = context.resources
+
     /** How wide the card is, in pixels. */
-    val width: Int = context.resources.getDimensionPixelSize(R.dimen.hud_card_width)
+    val width: Int = px(R.dimen.hud_card_width)
 
     private val ink = context.getColor(R.color.hud_text)
     private val softInk = context.getColor(R.color.hud_text_soft)
     private val inkOnRow = context.getColor(R.color.hud_text_on_row)
+    private val strong = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
-    private val appName = hudLine(context, R.dimen.hud_text_heading, R.color.hud_text)
-    private val title = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
+    private val sketch = FilmSketch(context)
+    private val heading = hudLine(context, R.dimen.hud_text_heading, R.color.hud_text)
+    private val appName = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
     private val zoom = hudLine(context, R.dimen.hud_text_small, R.color.hud_text)
-    private val detection = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
-    private val quality = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
+    private val qualityBadge = hudLine(context, R.dimen.hud_text_small, R.color.hud_badge_text)
+    private val qualityNumbers = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
     private val qualityNote = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
-    private val rows = PanelRow.entries.map { RowViews(context) }
+    private val rows = PanelRow.entries.map { RowViews(context, isScale = it in SCALES) }
     private val footer = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
 
     private var drawn: PanelText? = null
 
     init {
-        val res = context.resources
-        val inset = res.getDimensionPixelSize(R.dimen.hud_text_inset)
-        val lineGap = res.getDimensionPixelSize(R.dimen.hud_line_gap)
-        val dividerGap = res.getDimensionPixelSize(R.dimen.hud_divider_gap)
-        val padX = res.getDimensionPixelSize(R.dimen.hud_card_pad_x)
+        val inset = px(R.dimen.hud_text_inset)
+        val lineGap = px(R.dimen.hud_line_gap)
+        val headerGap = px(R.dimen.hud_header_gap)
+        val padX = px(R.dimen.hud_card_pad_x)
 
         view.orientation = LinearLayout.VERTICAL
         view.setBackgroundResource(R.drawable.hud_card)
-        view.setPadding(
-            padX, res.getDimensionPixelSize(R.dimen.hud_card_pad_top),
-            padX, res.getDimensionPixelSize(R.dimen.hud_card_pad_bottom),
-        )
+        view.setPadding(padX, px(R.dimen.hud_card_pad_top), padX, px(R.dimen.hud_card_pad_bottom))
 
-        appName.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        view.addView(appName, line(inset, 0))
-        view.addView(title, line(inset, lineGap))
-        view.addView(zoom, line(inset, lineGap))
-        view.addView(detection, line(inset, lineGap))
-        view.addView(quality, line(inset, lineGap))
+        heading.typeface = strong
+        val names = LinearLayout(context)
+        names.isBaselineAligned = true
+        names.addView(heading, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        val afterHeading = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+        afterHeading.leftMargin = headerGap
+        names.addView(appName, afterHeading)
+        view.addView(names, line(inset, 0))
+
+        qualityBadge.typeface = strong
+        qualityBadge.setBackgroundResource(R.drawable.hud_badge)
+        padAsBadge(qualityBadge)
+        val facts = LinearLayout(context)
+        facts.orientation = LinearLayout.VERTICAL
+        facts.addView(zoom, line(0, 0))
+        val badge = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+        badge.topMargin = lineGap
+        facts.addView(qualityBadge, badge)
+        facts.addView(qualityNumbers, line(0, lineGap))
+
+        val picture = LinearLayout(context)
+        picture.gravity = Gravity.CENTER_VERTICAL
+        picture.addView(sketch, LinearLayout.LayoutParams(px(R.dimen.hud_sketch_width), px(R.dimen.hud_sketch_height)))
+        val beside = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+        beside.leftMargin = px(R.dimen.hud_sketch_gap)
+        picture.addView(facts, beside)
+        view.addView(picture, line(inset, headerGap))
+
         qualityNote.maxLines = 2
         view.addView(qualityNote, line(inset, lineGap))
 
-        val divider = View(context)
-        divider.setBackgroundColor(context.getColor(R.color.hud_edge))
-        val dividerSpot = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.hud_hairline),
-        )
-        // Less room below the line than above it: the first row brings its own space.
-        dividerSpot.setMargins(inset, dividerGap, inset, dividerGap / 2)
-        view.addView(divider, dividerSpot)
-
-        for (row in rows) {
-            view.addView(
-                row.box,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
-            )
+        addDivider(context, headerGap)
+        for ((row, views) in PanelRow.entries.zip(rows)) {
+            if (row in STARTS_A_GROUP) addDivider(context, px(R.dimen.hud_divider_gap))
+            view.addView(views.box, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
 
         // A notice from the host may need a second line; the panel's own hints never do.
         footer.maxLines = 2
-        view.addView(footer, line(inset, dividerGap))
+        view.addView(footer, line(inset, headerGap))
     }
 
     /** Shows [text]. Views whose words did not change are left alone. */
     fun draw(text: PanelText) {
         if (text == drawn) return
         drawn = text
-        show(appName, text.appName)
-        show(title, text.title)
-        show(zoom, text.zoom)
-        show(detection, text.detection)
-        show(quality, text.quality)
+        sketch.show(text.film)
+        // The film is what the viewer knows this by. Many apps do not tell its name.
+        show(heading, text.title ?: text.appName)
+        show(appName, text.appName.takeIf { text.title != null })
+        // One line for the two, so the card keeps its height while the viewer compares.
+        show(zoom, text.detection ?: text.zoom)
+        val parts = text.quality?.let { qualityParts(it) }
+        show(qualityBadge, parts?.first)
+        show(qualityNumbers, parts?.second)
         show(qualityNote, text.qualityNote)
         for ((index, row) in text.rows.withIndex()) rows.getOrNull(index)?.draw(row)
         show(footer, text.footer)
@@ -102,52 +121,97 @@ internal class PanelCard(context: Context) {
         if (words != null && view.text.toString() != words) view.text = words
     }
 
+    private fun px(dimen: Int): Int = res.getDimensionPixelSize(dimen)
+
+    private fun padAsBadge(view: TextView) {
+        val x = px(R.dimen.hud_badge_pad_x)
+        val y = px(R.dimen.hud_badge_pad_y)
+        view.setPadding(x, y, x, y)
+    }
+
+    private fun addDivider(context: Context, gapAbove: Int) {
+        val divider = View(context)
+        divider.setBackgroundColor(context.getColor(R.color.hud_divider))
+        val spot = LinearLayout.LayoutParams(MATCH_PARENT, px(R.dimen.hud_hairline))
+        val inset = px(R.dimen.hud_text_inset)
+        spot.setMargins(inset, gapAbove, inset, px(R.dimen.hud_divider_gap))
+        view.addView(divider, spot)
+    }
+
     private fun line(inset: Int, gapAbove: Int): LinearLayout.LayoutParams {
-        val spot = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val spot = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
         spot.setMargins(inset, gapAbove, inset, 0)
         return spot
     }
 
-    /** One row: its name on the left; on the right its value between two arrows. */
-    private inner class RowViews(context: Context) {
+    /**
+     * One row: its name on the left, and on the right its value between two arrows. On a row that
+     * [isScale] the arrows are at the ends of the scale, and the value stands after it.
+     */
+    private inner class RowViews(context: Context, isScale: Boolean) {
         val box = LinearLayout(context)
         private val label = hudLine(context, R.dimen.hud_text_row, R.color.hud_text)
-        private val left = hudLine(context, R.dimen.hud_text_row, R.color.hud_text)
+        private val gauge = GaugeView(context)
+        private val left = ImageView(context)
         private val value = hudLine(context, R.dimen.hud_text_row, R.color.hud_text_soft)
-        private val right = hudLine(context, R.dimen.hud_text_row, R.color.hud_text)
+        private val right = ImageView(context)
+        private val okKey = hudLine(context, R.dimen.hud_text_small, R.color.hud_text)
 
         init {
-            val res = context.resources
-            val inset = res.getDimensionPixelSize(R.dimen.hud_text_inset)
-            val arrowGap = res.getDimensionPixelSize(R.dimen.hud_arrow_gap)
-            box.orientation = LinearLayout.HORIZONTAL
+            val inset = px(R.dimen.hud_text_inset)
             box.gravity = Gravity.CENTER_VERTICAL
-            box.minimumHeight = res.getDimensionPixelSize(R.dimen.hud_row_height)
+            box.minimumHeight = px(R.dimen.hud_row_height)
             box.setPadding(inset, 0, inset, 0)
 
-            left.setText(R.string.hud_arrow_left)
-            right.setText(R.string.hud_arrow_right)
-            left.setPadding(arrowGap, 0, arrowGap, 0)
-            right.setPadding(arrowGap, 0, 0, 0)
+            left.setImageResource(R.drawable.hud_ic_left)
+            right.setImageResource(R.drawable.hud_ic_right)
+            value.gravity = Gravity.RIGHT
+            // Figures of one width: a number that counts up under the thumb does not tremble.
+            value.fontFeatureSettings = "tnum"
+            okKey.setText(R.string.hud_key_ok)
+            okKey.typeface = strong
+            okKey.setBackgroundResource(R.drawable.hud_key)
+            padAsBadge(okKey)
 
             // The name gives way when the two do not fit side by side; the value is what changes
             // under the viewer's thumb and must stay whole.
-            box.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-            box.addView(left, LinearLayout.LayoutParams(wrap, wrap))
-            box.addView(value, LinearLayout.LayoutParams(wrap, wrap))
-            box.addView(right, LinearLayout.LayoutParams(wrap, wrap))
+            box.addView(label, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            val gaugeSpot = LinearLayout.LayoutParams(px(R.dimen.hud_gauge_width), px(R.dimen.hud_row_height))
+            val valueSpot = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+            val arrow = px(R.dimen.hud_arrow_size)
+            val gap = px(R.dimen.hud_arrow_gap)
+            val leftSpot = LinearLayout.LayoutParams(arrow, arrow)
+            leftSpot.setMargins(gap, 0, gap, 0)
+            val rightSpot = LinearLayout.LayoutParams(arrow, arrow)
+            if (isScale) {
+                // As wide as the widest value, so the scale stands still while its number changes.
+                value.minWidth = ceil(value.paint.measureText(context.getString(R.string.hud_move_down, 100))).toInt()
+                rightSpot.setMargins(gap, 0, gap, 0)
+                // Ends where the values of the other rows do, which leave room for an arrow.
+                valueSpot.rightMargin = arrow + gap - inset / 2
+                box.addView(left, leftSpot)
+                box.addView(gauge, gaugeSpot)
+                box.addView(right, rightSpot)
+                box.addView(value, valueSpot)
+            } else {
+                // The arrow's own empty edge goes into the row's.
+                rightSpot.setMargins(gap, 0, -inset / 2, 0)
+                box.addView(gauge, gaugeSpot)
+                box.addView(left, leftSpot)
+                box.addView(value, valueSpot)
+                box.addView(right, rightSpot)
+            }
+            val okSpot = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+            okSpot.leftMargin = px(R.dimen.hud_key_gap)
+            box.addView(okKey, okSpot)
         }
 
         fun draw(row: RowText) {
             // The window cannot take focus, so the row the viewer is on is marked here by hand.
             box.setBackgroundResource(if (row.selected) R.drawable.hud_row_selected else 0)
-            val labelInk = if (row.selected) inkOnRow else ink
-            val valueInk = if (row.selected) inkOnRow else softInk
-            label.setTextColor(labelInk)
-            value.setTextColor(valueInk)
-            left.setTextColor(labelInk)
-            right.setTextColor(labelInk)
+            label.setTextColor(if (row.selected) inkOnRow else ink)
+            value.setTextColor(if (row.selected) inkOnRow else softInk)
+            label.typeface = if (row.selected) strong else Typeface.DEFAULT
 
             val fade = if (row.available) 1f else UNAVAILABLE_ALPHA
             label.alpha = fade
@@ -156,14 +220,29 @@ internal class PanelCard(context: Context) {
             if (label.text.toString() != row.label) label.text = row.label
             val shown = row.value.orEmpty()
             if (value.text.toString() != shown) value.text = shown
+
+            gauge.visibility = if (row.gauge == null) View.GONE else View.VISIBLE
+            gauge.show(row.gauge, row.selected)
+
             // Hidden arrows keep their room, so a value does not jump sideways when its row is chosen.
             left.visibility = if (row.selected && row.canGoLeft) View.VISIBLE else View.INVISIBLE
-            right.visibility = if (row.selected && row.canGoRight) View.VISIBLE else View.INVISIBLE
+            right.visibility = when {
+                row.selected && row.takesOk -> View.GONE
+                row.selected && row.canGoRight -> View.VISIBLE
+                else -> View.INVISIBLE
+            }
+            okKey.visibility = if (row.selected && row.takesOk) View.VISIBLE else View.GONE
         }
     }
 
     private companion object {
         /** How faded a row is that cannot be used right now. */
         const val UNAVAILABLE_ALPHA = 0.4f
+
+        /** The rows whose value is a place on a scale. */
+        val SCALES = setOf(PanelRow.SIZE, PanelRow.MOVE)
+
+        /** The rows with a line above them: first the picture, then what is kept, then what OK does. */
+        val STARTS_A_GROUP = setOf(PanelRow.SUBTITLES, PanelRow.COMPARE)
     }
 }

@@ -26,7 +26,6 @@ internal enum class Word(val resId: Int) {
     ZOOM_OFF(R.string.hud_zoom_off),
     ZOOM_AUTO(R.string.hud_zoom_auto),
     PERCENT(R.string.hud_percent),
-    SIZE_WHOLE(R.string.hud_size_whole),
     SHAPE_CROP(R.string.hud_shape_crop),
     SHAPE_BALANCED(R.string.hud_shape_balanced),
     SHAPE_STRETCH(R.string.hud_shape_stretch),
@@ -46,6 +45,7 @@ internal enum class Word(val resId: Int) {
     NO_BARS(R.string.hud_no_bars),
 
     HINT_CHANGE(R.string.hud_hint_change),
+    HINT_SIZE_WHOLE(R.string.hud_hint_size_whole),
     HINT_COMPARE(R.string.hud_hint_compare),
     HINT_COMPARE_END(R.string.hud_hint_compare_end),
     HINT_RESET(R.string.hud_hint_reset),
@@ -73,6 +73,15 @@ internal interface Words {
     fun say(word: Word, vararg args: Any): String
 }
 
+/** What is drawn beside a row's value, so that it can be told at a glance and not only read. */
+internal sealed class Gauge {
+    /** A scale. [at] is where the value stands and [home] where it stands untouched, both from 0 to 1. */
+    data class Scale(val at: Float, val home: Float) : Gauge()
+
+    /** Something that is on or off. */
+    data class Switch(val on: Boolean) : Gauge()
+}
+
 /** One row of the panel as text, ready to draw. */
 internal data class RowText(
     val row: PanelRow,
@@ -87,6 +96,9 @@ internal data class RowText(
     val canGoLeft: Boolean,
     /** True when the right button would change the value. */
     val canGoRight: Boolean,
+    val gauge: Gauge? = null,
+    /** True when OK does something here. An "OK" key is drawn while selected. */
+    val takesOk: Boolean = false,
 )
 
 /** The whole panel as text, ready to draw. A line that is null is left out. */
@@ -95,7 +107,7 @@ internal data class PanelText(
     val title: String?,
     /** The zoom on screen: "2.39:1 · 134%" or "No zoom". */
     val zoom: String,
-    /** What detection sees: "Bars found: 2.39:1", "No bars found", or null when it sees nothing. */
+    /** What detection sees: "Bars found: 2.39:1", "No bars found", or null when it sees nothing or a zoom is on. */
     val detection: String?,
     val rows: List<RowText>,
     val footer: String,
@@ -104,12 +116,24 @@ internal data class PanelText(
     /** How good the picture is that the app sends, and one line more about that. */
     val quality: String? = null,
     val qualityNote: String? = null,
+    /**
+     * Where the film lies on the screen, with the screen as 0 to 1 both ways: beyond that it is cut
+     * off, and inside of it there are bars. Null when nobody knows.
+     */
+    val film: PictureRect? = null,
 )
 
 private val WHITESPACE = Regex("\\s+")
 
 /** [text] on one line with tidy spaces, or null when there is nothing to show. */
 internal fun oneLine(text: String?): String? = text?.replace(WHITESPACE, " ")?.trim()?.takeIf { it.isNotEmpty() }
+
+/** The quality line in two parts: what the picture is ("4K Dolby Vision"), and the numbers after it, if any. */
+internal fun qualityParts(line: String): Pair<String, String?> =
+    line.substringBefore(QUALITY_GAP) to line.substringAfter(QUALITY_GAP, "").takeIf { it.isNotEmpty() }
+
+/** What [QualityWriter] puts between the parts of its line. */
+internal const val QUALITY_GAP = " · "
 
 /** Puts a [PanelState] into words. Plain logic, so the labels can be unit tested. */
 internal object PanelWriter {
@@ -118,8 +142,10 @@ internal object PanelWriter {
 
     /** The panel for [state], with the viewer on row [selected] and comparing or not. */
     fun write(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): PanelText {
-        // The rows that want OK show nothing that says so, so there the hint stays.
-        val notice = oneLine(state.notice).takeUnless { selected in OK_ROWS }
+        // On the rows that want OK the hint says what it does, so there it stays. So it does at the one
+        // size where nothing is cut off: in an app that tells no title a notice is up all the time.
+        val atWhole = selected == PanelRow.SIZE && SizeSteps.isWhole(state.prefs, state.sizes)
+        val notice = oneLine(state.notice).takeUnless { selected in OK_ROWS || atWhole }
         return PanelText(
             appName = oneLine(state.appName),
             title = oneLine(state.title),
@@ -130,7 +156,21 @@ internal object PanelWriter {
             footerIsNotice = notice != null,
             quality = oneLine(state.quality),
             qualityNote = oneLine(state.qualityNote),
+            film = filmOnScreen(state),
         )
+    }
+
+    /** See [PanelText.film]. Worked out from the zoom that is on, so it shows what is there and not what was asked for. */
+    private fun filmOnScreen(state: PanelState): PictureRect? {
+        val film = when (val choice = state.choice) {
+            is ZoomChoice.Aspect -> PictureRect.forAspect(choice.aspect, frameOf(state))
+            else -> state.detected?.takeIf { it.isValid() }
+        } ?: return null
+        val shown = state.zoom.visible()
+        val size = state.zoom.clamped().size
+        fun x(at: Float) = 0.5f + ((at - shown.left) / shown.width - 0.5f) * size
+        fun y(at: Float) = 0.5f + ((at - shown.top) / shown.height - 0.5f) * size
+        return PictureRect(x(film.left), y(film.top), x(film.right), y(film.bottom))
     }
 
     /** "2.39:1 · 134%": the picture's shape, when known, and how far the screen is zoomed. */
@@ -146,6 +186,8 @@ internal object PanelWriter {
     }
 
     private fun detectionLine(state: PanelState, words: Words): String? {
+        // While something is zoomed the zoom line has the shape, and there are no bars to be seen.
+        if (!state.zoom.isIdentity) return null
         val seen = state.detected?.takeIf { it.isValid() } ?: return null
         if (seen.isFull()) return words.say(Word.NO_BARS)
         return words.say(Word.BARS_FOUND, shapeOf(seen, state))
@@ -159,10 +201,12 @@ internal object PanelWriter {
      * a preset is called by the preset's name ("2.39:1" rather than "2.38:1").
      */
     private fun shapeOf(picture: PictureRect, state: PanelState): String {
-        val frame = state.frameAspect.takeIf { it.isFinite() && it > 0f } ?: Presets.SIXTEEN_NINE
-        val aspect = picture.aspect(frame)
+        val aspect = picture.aspect(frameOf(state))
         return Presets.label(Presets.nearest(aspect) ?: aspect)
     }
+
+    private fun frameOf(state: PanelState): Float =
+        state.frameAspect.takeIf { it.isFinite() && it > 0f } ?: Presets.SIXTEEN_NINE
 
     private fun row(row: PanelRow, state: PanelState, selected: Boolean, comparing: Boolean, words: Words): RowText {
         val prefs = state.prefs
@@ -170,12 +214,9 @@ internal object PanelWriter {
             PanelRow.ZOOM -> RowText(row, words.say(Word.ROW_ZOOM), choiceLabel(state.choice, words), selected, true, true, true)
             PanelRow.SIZE -> RowText(
                 row, words.say(Word.ROW_SIZE),
-                words.say(
-                    if (SizeSteps.isWhole(prefs, state.sizes)) Word.SIZE_WHOLE else Word.PERCENT,
-                    SizeSteps.percent(prefs, state.sizes),
-                ),
-                selected, true,
+                words.say(Word.PERCENT, SizeSteps.percent(prefs, state.sizes)), selected, true,
                 canGoLeft = SizeSteps.canLess(prefs, state.sizes), canGoRight = SizeSteps.canMore(prefs, state.sizes),
+                gauge = Gauge.Scale(sizeAt(SizeSteps.percent(prefs, state.sizes)), sizeAt(100)),
             )
             // A zoom method that cannot stretch always crops, whatever shape is stored.
             PanelRow.SHAPE ->
@@ -187,22 +228,30 @@ internal object PanelWriter {
             PanelRow.MOVE -> RowText(
                 row, words.say(Word.ROW_MOVE), moveLabel(prefs, words), selected, true,
                 canGoLeft = MoveSteps.canDown(prefs), canGoRight = MoveSteps.canUp(prefs),
+                gauge = Gauge.Scale((MoveSteps.percent(prefs) + 100) / 200f, 0.5f),
             )
             PanelRow.SUBTITLES -> RowText(
                 row, words.say(Word.ROW_SUBTITLES),
                 words.say(if (prefs.keepSubtitles) Word.SWITCH_ON else Word.SWITCH_OFF), selected, true, true, true,
+                gauge = Gauge.Switch(prefs.keepSubtitles),
             )
             PanelRow.REMEMBER ->
                 RowText(row, words.say(Word.ROW_REMEMBER), rememberLabel(state.remember, words), selected, true, true, true)
             PanelRow.COMPARE -> RowText(
                 row, words.say(Word.ROW_COMPARE), if (comparing) words.say(Word.COMPARE_ORIGINAL) else null,
-                selected, true, false, false,
+                selected, true, false, false, takesOk = true,
             )
-            PanelRow.RESET -> RowText(row, words.say(Word.ROW_RESET), null, selected, !state.isDefault, false, false)
+            PanelRow.RESET -> RowText(
+                row, words.say(Word.ROW_RESET), null, selected, !state.isDefault, false, false, takesOk = !state.isDefault,
+            )
             PanelRow.OPEN_APP ->
-                RowText(row, words.say(Word.ROW_OPEN_APP, words.say(Word.APP_NAME)), null, selected, true, false, false)
+                RowText(row, words.say(Word.ROW_OPEN_APP, words.say(Word.APP_NAME)), null, selected, true, false, false, takesOk = true)
         }
     }
+
+    /** Where a size of [percent] stands on the Size row's scale, from 0 to 1. */
+    private fun sizeAt(percent: Int): Float =
+        ((percent / 100f - ZoomPrefs.MIN_EXTRA) / (ZoomPrefs.MAX_EXTRA - ZoomPrefs.MIN_EXTRA)).coerceIn(0f, 1f)
 
     private fun choiceLabel(choice: ZoomChoice, words: Words): String = when (choice) {
         ZoomChoice.Off -> words.say(Word.ZOOM_OFF)
@@ -238,7 +287,9 @@ internal object PanelWriter {
         PanelRow.COMPARE -> words.say(if (comparing) Word.HINT_COMPARE_END else Word.HINT_COMPARE)
         PanelRow.RESET -> words.say(if (state.isDefault) Word.HINT_RESET_DONE else Word.HINT_RESET)
         PanelRow.OPEN_APP -> words.say(Word.HINT_OPEN_APP)
-        PanelRow.ZOOM, PanelRow.SIZE, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
+        PanelRow.SIZE ->
+            words.say(if (SizeSteps.isWhole(state.prefs, state.sizes)) Word.HINT_SIZE_WHOLE else Word.HINT_CHANGE)
+        PanelRow.ZOOM, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
     }
 
     /** Says why the shape row is faded, naming the zoom method when the host gave its name. */

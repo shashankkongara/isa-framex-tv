@@ -29,7 +29,7 @@ internal object QualityWriter {
             listOfNotNull(size, kind?.let { words.say(it) }).joinToString(" "),
             now.fps.takeIf { it > 0 }?.let { words.say(Word.QUALITY_FPS, it) },
             quality.mbits?.let { words.say(Word.QUALITY_MBITS, it) },
-        ).joinToString(" · ")
+        ).joinToString(QUALITY_GAP)
     }
 
     /** Says that nothing better is coming, once a film has been below 4K for a while. Null otherwise. */
