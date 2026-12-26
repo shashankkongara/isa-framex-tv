@@ -45,6 +45,7 @@ import com.isa.framextv.engine.HelperClient
 import com.isa.framextv.engine.HelperCommands
 import com.isa.framextv.engine.HelperHoldOff
 import com.isa.framextv.engine.HelperWire
+import com.isa.framextv.engine.ZoomEngine
 import com.isa.framextv.hud.Curtain
 import com.isa.framextv.hud.PanelAction
 import com.isa.framextv.hud.PanelHost
@@ -59,6 +60,7 @@ import com.isa.framextv.sense.PlaybackSensor
 import com.isa.framextv.sense.SurfaceFinder
 import com.isa.framextv.ui.OwnScreens
 import com.isa.framextv.ui.Words
+import kotlin.math.abs
 
 /**
  * Decides which zoom is on screen, and when.
@@ -600,8 +602,23 @@ class ZoomController(
             notice = panelNotice(),
             quality = qualityLine(now),
             qualityNote = qualityNote(now),
+            sizes = ZoomMath.sizesFor(
+                keeper.profile.choice, prefsFor(engine), pictureToZoom(detection.detected()), frameAspect,
+                uniformOnly = engine?.canStretch == false, canShrink = engine?.canShrink == true,
+            ),
         )
     }
+
+    /** What the viewer likes, for a zoom by [engine]. Subtitles lie above the film and are not enlarged with it, so they need no room then. */
+    private fun prefsFor(engine: ZoomEngine?): ZoomPrefs =
+        if (engine?.zoomsEverything != false) keeper.profile.prefs else keeper.profile.prefs.copy(keepSubtitles = false)
+
+    /**
+     * The picture to zoom. That the video fills the screen says nothing about bars inside of it: until
+     * those were looked for, a size of the viewer's own has to wait. It would hide them.
+     */
+    private fun pictureToZoom(detected: Detected?): PictureRect? =
+        detected?.takeUnless { it.source == Detected.Source.GEOMETRY && it.rect.isFull() }?.rect
 
     override fun onPanelAction(action: PanelAction) {
         safely("panel action") {
@@ -874,7 +891,7 @@ class ZoomController(
                 surfaceMoves.playbackStarted()
                 if (sameStream.playbackStarted(now, zoomed = !engines.wanted.isIdentity)) checkBars()
                 // No zoom is on for a full picture, so measuring it anew costs nothing. Kept, it would hold back the next film's bars for a minute.
-                if (titleKey == null && detection.edges.found?.isFull() == true) {
+                if (titleKey == null && engines.wanted.isIdentity && detection.edges.found?.isFull() == true) {
                     edgeRound++
                     detection.edges.doubt()
                 }
@@ -930,13 +947,13 @@ class ZoomController(
         var wanted = if (!eligible || preview || noVideo || measuringAgain) {
             ZoomSpec.IDENTITY
         } else {
-            // Subtitles lie above the film and are not enlarged with it, so they need no room of their own.
-            val prefs = if (zoomsEverything) profile.prefs else profile.prefs.copy(keepSubtitles = false)
-            val bars = detected?.rect?.takeIf { MethodRule.canRemoveBars(zoomsEverything, fillsScreen) }
-            ZoomMath.zoomFor(profile.choice, prefs, bars, frameAspect, uniformOnly = engine?.canStretch == false)
+            val prefs = prefsFor(engine)
+            val bars = pictureToZoom(detected)?.takeIf { MethodRule.canRemoveBars(zoomsEverything, fillsScreen) }
+            ZoomMath.zoomFor(profile.choice, prefs, bars, frameAspect, engine?.canStretch == false, engine?.canShrink == true)
         }
-        // A zoom too small to see is not worth the flicker of switching it on.
-        if (wanted.sx < MIN_ZOOM && wanted.sy < MIN_ZOOM) wanted = ZoomSpec.IDENTITY
+        // A zoom too small to see is not worth the flicker of switching it on. A size that the viewer set is.
+        val ownSize = abs(profile.prefs.extra - 1f) > ZoomSpec.EPSILON
+        if (!ownSize && wanted.sx < MIN_ZOOM && wanted.sy < MIN_ZOOM) wanted = ZoomSpec.IDENTITY
 
         val situation = Situation(
             nowMs = now,
@@ -1306,7 +1323,9 @@ class ZoomController(
 
     private fun askForBrightness(spots: List<Spot>) {
         val round = edgeRound
-        helper.request(HelperCommands.measure(spots)) { reply ->
+        // A film that is shown smaller has its borders further in. The points are places in the film.
+        val size = engines.wanted.size
+        helper.request(HelperCommands.measure(spots.map { it.onFilm(size) })) { reply ->
             safely("edges") {
                 if (!running || round != edgeRound) return@safely
                 val now = SystemClock.uptimeMillis()

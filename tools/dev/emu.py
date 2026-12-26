@@ -334,6 +334,29 @@ def s_memory(e):
     e.check("film A gets its own choice back", ok, e.state().get("choice"))
 
 
+def s_size(e):
+    """The size the viewer sets: smaller, bigger, one percent at a time, and for a film without bars."""
+    e.film(aspect=2.39, layout="view", title=f"Size film {int(time.time())}")
+    e.wait("z", lambda: close(e.zoom()[1], 1.344), 14)
+    e.dbg("prefs", extra=0.9)
+    e.check("90% shows more of the sides", e.wait("s", lambda: close(e.panel()[1], 1.21), 6), e.panel())
+    e.key("f1")  # the first press of a remote that was just plugged in can get lost
+    e.key("back", 0.8)
+    e.wait("panel", lambda: "panel open=true" in e.state().get("buttons", ""), 4)
+    e.key("down"); e.key("left")
+    e.check("one press is one percent", e.wait("p", lambda: "extra=0.89" in e.state().get("preferences", ""), 4), e.state().get("preferences"))
+    e.shot("size")
+    e.key("back")
+    e.dbg("prefs", extra=0.6)
+    e.check("no smaller than the film came, without a video chip", e.wait("n", lambda: close(e.panel()[1], 1.0, 0.004), 6), e.panel())
+    e.film(aspect=1.7778, layout="baked", title=f"Size full {int(time.time())}")
+    e.wait("none", lambda: "NO_BARS" in e.state().get("decision", ""), 14)
+    e.dbg("prefs", extra=1.2)
+    e.check("a film without bars gets bigger too", e.wait("b", lambda: close(e.panel()[1], 1.2), 6), e.panel())
+    e.dbg("prefs", extra=1.0)
+    e.check("and goes back", e.wait("w", lambda: close(e.panel()[1], 1.0, 0.004), 6), e.panel())
+
+
 def s_pause(e):
     """Pause shows the whole frame, play zooms again."""
     e.film(aspect=2.39, layout="view", title=f"Pause film {int(time.time())}")

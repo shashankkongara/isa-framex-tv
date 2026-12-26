@@ -145,6 +145,9 @@
     <string name="ui_zoom_note">Show a note when the zoom changes</string>
     <string name="ui_zoom_note_summary">A short line at the edge of the picture that goes away by itself. Where the bars cannot be found, it says how to open the panel.</string>
     <string name="ui_zoom_new_heading">For films without a choice of their own</string>
+    <string name="ui_zoom_size">Size</string>
+    <string name="ui_zoom_size_summary">How big films start. Smaller shows more of the sides, bigger cuts more off. For one film, use Size in the panel.</string>
+    <string name="ui_zoom_size_full">Fills the screen.</string>
     <string name="ui_zoom_shape">Fill by</string>
     <string name="ui_zoom_shape_summary">How a picture is made to fill a screen of another shape.</string>
     <string name="ui_zoom_subtitles">Keep subtitles</string>
@@ -279,6 +282,7 @@
     <string name="ui_profile_stretch">Stretched to fit.</string>
     <string name="ui_profile_fill">Goes %1$d%% of the way to a full screen.</string>
     <string name="ui_profile_extra">%1$d%% extra zoom.</string>
+    <string name="ui_profile_smaller">%1$d%% smaller.</string>
     <string name="ui_profile_up">Moved up.</string>
     <string name="ui_profile_down">Moved down.</string>
     <string name="ui_profile_subtitles">Room kept for subtitles.</string>

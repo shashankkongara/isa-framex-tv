@@ -54,8 +54,17 @@ internal data class FilmRegion(val x: Int, val y: Int, val width: Int, val heigh
          */
         val BRIM = FilmRegion(10, 0, FULL - 20, FULL)
 
-        /** One percent. The chip moves an edge by a pixel or two, which is a tenth of that for a sharp film. */
-        private const val SLACK = 100
+        /**
+         * A little more than half a percent. The chip moves an edge by a pixel or two: 5 for a film of 1080
+         * lines, 42 for one of 480. The smallest step of the size is one percent, and must be told from none.
+         */
+        private const val SLACK = 60
+
+        /** The middle of the screen, [size] of its width and height. */
+        fun middle(size: Float): FilmRegion {
+            val side = (FULL * size).roundToInt().coerceIn(1, FULL)
+            return FilmRegion((FULL - side) / 2, (FULL - side) / 2, side, side)
+        }
 
         /** The part of the film that fills the screen under [zoom]. */
         fun of(zoom: Projector.Zoom): FilmRegion {
@@ -72,13 +81,33 @@ internal data class FilmRegion(val x: Int, val y: Int, val width: Int, val heigh
     }
 }
 
+/** What is seen of a film: the [part] of it that is shown, and the [place] on the screen it is shown at. */
+internal data class FilmView(val part: FilmRegion, val place: FilmRegion = FilmRegion.WHOLE) {
+    fun closeTo(other: FilmView): Boolean = part.closeTo(other.part) && place.closeTo(other.place)
+
+    /** The view [share] (0 to 1) of the way from this one to [other]. */
+    fun towards(other: FilmView, share: Float) =
+        FilmView(part.towards(other.part, share), place.towards(other.place, share))
+
+    companion object {
+        /** The whole film on the whole screen. */
+        val WHOLE = FilmView(FilmRegion.WHOLE)
+    }
+}
+
 /** A video chip that can be told which part of a film to show. [HisenseChip] is the real one; tests use a stand-in. */
 internal interface VideoChip {
     /** The part of the film shown now, or null when no film runs through the chip. Throws when the chip cannot be asked. */
     fun region(): FilmRegion?
 
-    /** Shows [region] of the film on the whole screen. Throws when the chip cannot be asked. */
+    /** Shows [region] of the film. Throws when the chip cannot be asked. */
     fun show(region: FilmRegion)
+
+    /** The place on the screen where the film is shown, or null when no film runs. Throws when the chip cannot say. */
+    fun place(): FilmRegion? = throw UnsupportedOperationException("a film always fills the screen")
+
+    /** Shows the film at [place] of the screen, with black around it. A new stream fills the screen again by itself. */
+    fun putAt(place: FilmRegion): Unit = throw UnsupportedOperationException("a film always fills the screen")
 }
 
 /**
@@ -95,6 +124,10 @@ internal class TimedChip(private val chip: VideoChip, private val limitMs: Long 
     override fun region(): FilmRegion? = ask { chip.region() }
 
     override fun show(region: FilmRegion) = ask { chip.show(region) }
+
+    override fun place(): FilmRegion? = ask { chip.place() }
+
+    override fun putAt(place: FilmRegion) = ask { chip.putAt(place) }
 
     @Synchronized
     private fun <T> ask(question: () -> T): T {
@@ -166,6 +199,9 @@ internal class VideoZoom(
     /** What counts as the film at its normal size: all of it, or all but a hair. */
     private var normal = FilmRegion.WHOLE
 
+    /** The film may be shown smaller than the screen. A helper that was killed may have left it so. Until then its place is never asked for. */
+    private var moved = mark.isSet
+
     /** The film was to be put back and the chip has not confirmed it. */
     private var owed = false
 
@@ -193,6 +229,11 @@ internal class VideoZoom(
     @Volatile
     private var probing = false
 
+    /** True when the chip can also show a film smaller than the screen. Known once [isAvailable] is true. */
+    @Volatile
+    var canShrink = false
+        private set
+
     /** True while a zoom is on, meant to be, or still on its way off. */
     val isZoomed: Boolean get() = synchronized(lock) { !target.isIdentity || gliding }
 
@@ -209,6 +250,7 @@ internal class VideoZoom(
             val look = Thread({
                 try {
                     chip.region()
+                    canShrink = runCatching { chip.place() }.isSuccess
                     found = true
                 } catch (t: Throwable) {
                     // Most devices have none.
@@ -260,7 +302,7 @@ internal class VideoZoom(
             return try {
                 // Asked before anything is written: a chip that does not even answer this in the
                 // expected way is left alone.
-                val now = chip.region()
+                val now = look()
                 if (now == null) {
                     if (!target.isIdentity || mark.isSet) {
                         // The chip may keep the old region for the next film, and the app may be gone
@@ -273,18 +315,19 @@ internal class VideoZoom(
                     target = Projector.Zoom.IDENTITY
                     return NO_FILM
                 }
-                val region = FilmRegion.of(zoom)
+                val view = viewOf(zoom)
+                if (view.place != FilmRegion.WHOLE && !canShrink) return "the video chip cannot show a film smaller"
                 mark.set()
                 target = zoom
                 absentSince = null
                 owed = false
                 closelyUntil = nowMs() + CLOSELY_MS
-                if (durationMs > 0 && !now.closeTo(region)) {
-                    glide(now, region, durationMs) {}
+                if (durationMs > 0 && !now.closeTo(view)) {
+                    glide(now, view, durationMs) {}
                     return null
                 }
-                chip.show(region)
-                if (chip.region()?.closeTo(region) == true) {
+                show(view)
+                if (look()?.closeTo(view) == true) {
                     null
                 } else {
                     target = Projector.Zoom.IDENTITY
@@ -304,18 +347,18 @@ internal class VideoZoom(
     fun keep(): String? = synchronized(lock) {
         if (target.isIdentity || gliding) return null
         try {
-            val region = FilmRegion.of(target)
-            val now = chip.region()
+            val view = viewOf(target)
+            val now = look()
             if (now == null) {
                 if (absentSince == null) absentSince = nowMs()
                 return null
             }
             absentSince = null
-            val lost = !now.closeTo(region)
+            val lost = !now.closeTo(view)
             if (lost || unfinished) {
                 // Again, because a reset by hand from another process takes the mark away.
                 mark.set()
-                chip.show(region)
+                show(view)
                 unfinished = false
                 if (lost) losses++
                 closelyUntil = nowMs() + CLOSELY_MS
@@ -341,9 +384,9 @@ internal class VideoZoom(
         if (durationMs > 0) {
             owed = true
             try {
-                val now = chip.region()
-                if (now != null && !now.closeTo(FilmRegion.WHOLE)) {
-                    glide(now, normal, durationMs) { putBack() }
+                val now = look()
+                if (now != null && !now.closeTo(FilmView.WHOLE)) {
+                    glide(now, FilmView(normal), durationMs) { putBack() }
                     return null
                 }
             } catch (t: Throwable) {
@@ -362,14 +405,46 @@ internal class VideoZoom(
      */
     fun brim(on: Boolean, ahead: Boolean = false): Boolean = synchronized(lock) {
         normal = if (on) FilmRegion.BRIM else FilmRegion.WHOLE
-        if (!on || !target.isIdentity || gliding) return true
+        // A film that is only shown smaller is not enlarged either.
+        if (!on || target.sx > 1f || target.sy > 1f || gliding) return true
         // The last film ended before it could be put back. This one shows at once that nothing is left to do.
-        if (owed) putBack()
+        if (owed && target.isIdentity) putBack()
         if (owed) return false
         val now = chip.region()
         if (now == null && !ahead) return false
         if (now == null || now == FilmRegion.WHOLE) chip.show(normal)
         true
+    }
+
+    /** What [zoom] looks like. A film that is shown smaller is not enlarged: it keeps what counts as its normal size. */
+    private fun viewOf(zoom: Projector.Zoom): FilmView {
+        val enlarged = zoom.copy(size = 1f)
+        return FilmView(if (enlarged.isIdentity) normal else FilmRegion.of(enlarged), FilmRegion.middle(zoom.size))
+    }
+
+    /** What is seen of the film now, or null when none runs. Throws when the chip cannot say. */
+    private fun look(): FilmView? {
+        val part = chip.region() ?: return null
+        if (!moved) return FilmView(part)
+        val place = try {
+            chip.place() ?: return null
+        } catch (t: Throwable) {
+            // A chip that cannot move a film has not moved one.
+            if (canShrink) throw t
+            FilmRegion.WHOLE
+        }
+        return FilmView(part, place)
+    }
+
+    private fun show(view: FilmView) {
+        chip.show(view.part)
+        place(view.place)
+    }
+
+    private fun place(place: FilmRegion) {
+        if (place == FilmRegion.WHOLE && !moved) return
+        moved = true
+        chip.putAt(place)
     }
 
     /** Ends a glide that is under way, where it is. Whoever calls this knows what comes next. */
@@ -387,7 +462,7 @@ internal class VideoZoom(
      * that the next film may be on. So the chip is asked now and then where the film is. While none
      * is there nothing is written, and when one is back and whole that counts as a loss.
      */
-    private fun glide(from: FilmRegion, to: FilmRegion, durationMs: Long, arrived: () -> Unit) {
+    private fun glide(from: FilmView, to: FilmView, durationMs: Long, arrived: () -> Unit) {
         val mine = round
         gliding = true
         unfinished = !target.isIdentity
@@ -396,6 +471,9 @@ internal class VideoZoom(
             var steps = 0
             var gone = false
             var last = from
+            // What stays as it is need not be said again at every step, unless the stream begins anew.
+            var turns = from.part != to.part
+            var moves = from.place != to.place
             try {
                 while (true) {
                     val began = nowMs()
@@ -403,16 +481,21 @@ internal class VideoZoom(
                     synchronized(lock) {
                         if (round != mine) return@aside
                         if (gone || ++steps % LOOK_EVERY == 0) {
-                            val seen = runCatching { chip.region() }.getOrNull()
+                            val seen = runCatching { look() }.getOrNull()
                             gone = seen == null
                             if (seen != null) {
-                                val whole = FilmRegion.WHOLE
-                                if (seen.closeTo(whole) && !last.closeTo(whole) && !to.closeTo(whole)) losses++
+                                if (isLost(seen.part, last.part, to.part) || isLost(seen.place, last.place, to.place)) {
+                                    losses++
+                                    turns = true
+                                    moves = true
+                                }
                                 last = seen
                             }
                         }
                         if (!gone) {
-                            chip.show(from.towards(to, SoftLanding.at(done)))
+                            val step = from.towards(to, SoftLanding.at(done))
+                            if (turns) chip.show(step.part)
+                            if (moves) place(step.place)
                             if (done >= 1f) unfinished = false
                         }
                     }
@@ -433,6 +516,10 @@ internal class VideoZoom(
         }
     }
 
+    /** True when what was on its way [to] somewhere else is whole again. */
+    private fun isLost(seen: FilmRegion, last: FilmRegion, to: FilmRegion): Boolean =
+        seen.closeTo(FilmRegion.WHOLE) && !last.closeTo(FilmRegion.WHOLE) && !to.closeTo(FilmRegion.WHOLE)
+
     /**
      * Tries again to show the whole film while that is still owed. To be called now and then. A
      * film that ends enlarged leaves nothing to put back, but the next one must not start that way.
@@ -447,11 +534,13 @@ internal class VideoZoom(
     private fun putBack(): String? {
         owed = true
         return try {
-            val now = chip.region() ?: return null
-            if (!now.closeTo(FilmRegion.WHOLE)) {
-                chip.show(normal)
-                if (chip.region()?.closeTo(FilmRegion.WHOLE) == false) return "the video chip keeps the zoom"
+            val now = look() ?: return null
+            if (now != FilmView.WHOLE) {
+                if (now.part != FilmRegion.WHOLE) chip.show(normal)
+                if (now.place != FilmRegion.WHOLE) chip.putAt(FilmRegion.WHOLE)
+                if (look()?.closeTo(FilmView.WHOLE) == false) return "the video chip keeps the zoom"
             }
+            moved = false
             owed = false
             mark.clear()
             null
@@ -500,13 +589,16 @@ internal class VideoZoom(
  * maker's own service. Android's classes for this kind of call (HIDL) are not part of the public
  * SDK, so they are used by name.
  *
- * The two calls are the ones the maker's factory menu uses to read and set the "source region".
+ * The calls are the ones the maker's factory menu uses to read and set the "source region", the
+ * part of the film that is shown, and the "output region", its place on the screen.
  * Their numbers are fixed by the order of the calls in version 1.0 of the interface.
  */
 internal object HisenseChip : VideoChip {
     private const val INTERFACE = "vendor.vt.hs_av_service@1.0::IHisVideoApi"
     private const val SHOW_REGION = 329
     private const val READ_REGION = 330
+    private const val SHOW_PLACE = 331
+    private const val READ_PLACE = 332
 
     /** Android's classes and methods for the call, looked up once. */
     private class Hidl {
@@ -547,8 +639,12 @@ internal object HisenseChip : VideoChip {
     @Volatile
     private var service: Any? = null
 
-    override fun region(): FilmRegion? {
-        val answer = call(READ_REGION, intArrayOf(), results = 5)
+    override fun region(): FilmRegion? = read(READ_REGION)
+
+    override fun place(): FilmRegion? = read(READ_PLACE)
+
+    private fun read(code: Int): FilmRegion? {
+        val answer = call(code, intArrayOf(), results = 5)
         // The first number says how it went; anything but 0 means there is no film to speak of.
         if (answer[0] != 0) return null
         val region = FilmRegion(answer[1], answer[2], answer[3], answer[4])
@@ -558,6 +654,10 @@ internal object HisenseChip : VideoChip {
 
     override fun show(region: FilmRegion) {
         call(SHOW_REGION, intArrayOf(region.x, region.y, region.width, region.height), results = 0)
+    }
+
+    override fun putAt(place: FilmRegion) {
+        call(SHOW_PLACE, intArrayOf(place.x, place.y, place.width, place.height), results = 0)
     }
 
     /**
@@ -590,7 +690,7 @@ internal class Zoomer(
     val isZoomed: Boolean get() = display.isZoomed || film.isZoomed
 
     /** The display and the video chip as this process sees them, in the words of the protocol's INFO reply. */
-    fun describe(): String = "${display.describe()} video=${if (film.isAvailable) 1 else 0}"
+    fun describe(): String = "${display.describe()} video=${if (film.isAvailable) 1 else 0} smaller=${if (film.canShrink) 1 else 0}"
 
     /** Moves to [zoom] in the way [mode] names. Returns null on success or a message saying why it cannot. */
     fun set(mode: String, zoom: Projector.Zoom, durationMs: Long): String? {

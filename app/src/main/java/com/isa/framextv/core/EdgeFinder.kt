@@ -1,7 +1,17 @@
 package com.isa.framextv.core
 
 /** A point of the screen, in ten-thousandths of its width and height, from the top left corner. */
-data class Spot(val x: Int, val y: Int)
+data class Spot(val x: Int, val y: Int) {
+
+    /** Where this point of the film is on the screen while the film is shown on [size] of it, in the middle. */
+    fun onFilm(size: Float): Spot = if (size >= 1f) this else Spot(inwards(x, size), inwards(y, size))
+
+    private fun inwards(at: Int, size: Float): Int = Math.round(MIDDLE + (at - MIDDLE) * size)
+
+    private companion object {
+        const val MIDDLE = 5_000
+    }
+}
 
 /**
  * One attempt at finding where the picture ends, by the brightness of single points.

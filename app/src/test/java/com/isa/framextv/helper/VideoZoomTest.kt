@@ -36,6 +36,38 @@ class VideoZoomTest {
         }
     }
 
+    /** A chip that can also show a film smaller than the screen. */
+    private class MovingChip : VideoChip {
+        var playing = true
+        var part = FilmRegion.WHOLE
+        var at = FilmRegion.WHOLE
+        val moves = ArrayList<FilmRegion>()
+        val parts = ArrayList<FilmRegion>()
+        var placeAsked = 0
+
+        override fun region() = part.takeIf { playing }
+        override fun show(region: FilmRegion) {
+            parts.add(region)
+            if (playing) part = region
+        }
+
+        override fun place(): FilmRegion? {
+            placeAsked++
+            return at.takeIf { playing }
+        }
+
+        override fun putAt(place: FilmRegion) {
+            moves.add(place)
+            if (playing) at = place
+        }
+
+        /** What the system does when a stream begins. */
+        fun streamAnew() {
+            part = FilmRegion.WHOLE
+            at = FilmRegion.WHOLE
+        }
+    }
+
     private class FakeMark : ZoomMark {
         override var isSet = false
         override fun set() {
@@ -548,5 +580,145 @@ class VideoZoomTest {
         assertTrue("fast at first", SoftLanding.at(0.25f) > 0.5f)
         assertTrue("and soft at the end", SoftLanding.at(0.8f) > 0.96f)
         for (i in 1..100) assertTrue(SoftLanding.at(i / 100f) >= SoftLanding.at((i - 1) / 100f))
+    }
+
+    private val mover = MovingChip()
+    private val small = Zoom(1f, 1f, 0.5f, 0.5f, 0.9f)
+    private val ninety = FilmRegion(500, 500, 9000, 9000)
+    private fun moving(aside: (() -> Unit) -> Unit = { it() }) =
+        VideoZoom(mover, mark, nowMs = { now }, nap = { now += it }, aside = aside).also { assertTrue(it.isAvailable) }
+
+    @Test
+    fun aFilmIsShownSmallerAndComesBack() {
+        val film = moving()
+        assertTrue(film.canShrink)
+        assertNull(film.set(small))
+        assertEquals(ninety, mover.at)
+        assertEquals("nothing is cut off", FilmRegion.WHOLE, mover.part)
+        assertTrue(film.isZoomed)
+        assertTrue(mark.isSet)
+        assertNull(film.reset())
+        assertEquals(FilmRegion.WHOLE, mover.at)
+        assertFalse(film.isZoomed)
+        assertFalse(mark.isSet)
+    }
+
+    @Test
+    fun theSmallestStepIsTakenAndTakenBack() {
+        val film = moving()
+        for (step in listOf(Zoom(1f, 1f, 0.5f, 0.5f, 0.99f), Zoom(1.01f, 1.01f, 0.5f, 0.5f))) {
+            assertNull(film.set(step, 300L))
+            assertTrue(mover.at != FilmRegion.WHOLE || mover.part != FilmRegion.WHOLE)
+            assertNull(film.keep())
+            assertEquals(0, film.losses)
+            film.reset(durationMs = 300L)
+            assertEquals(FilmRegion.WHOLE, mover.at)
+            assertEquals(FilmRegion.WHOLE, mover.part)
+        }
+    }
+
+    @Test
+    fun aChipThatOnlyEnlargesIsNeverAskedToMoveAFilm() {
+        assertTrue(film.isAvailable)
+        assertFalse(film.canShrink)
+        assertNotNull(film.set(small))
+        assertFalse(film.isZoomed)
+        assertFalse(mark.isSet)
+        assertNull(film.set(scope))
+        assertNull(film.reset())
+        assertEquals(FilmRegion.WHOLE, chip.shown)
+    }
+
+    @Test
+    fun aPlainZoomLeavesThePlaceAlone() {
+        val film = moving()
+        mover.placeAsked = 0
+        film.set(scope, 900L)
+        film.keep()
+        film.reset(durationMs = 300L)
+        assertEquals(0, mover.placeAsked)
+        assertTrue(mover.moves.isEmpty())
+    }
+
+    @Test
+    fun aGlideFromLargerToSmallerMovesBothSmoothly() {
+        val film = moving()
+        film.set(scope)
+        film.set(small, 300L)
+        assertEquals(ninety, mover.at)
+        assertEquals(FilmRegion.WHOLE, mover.part)
+        assertTrue(mover.moves.size > 10)
+        assertTrue("never bigger on the way", mover.moves.zipWithNext().all { (a, b) -> b.width <= a.width })
+        // From one small size to the next the film itself is not touched.
+        mover.parts.clear()
+        film.set(Zoom(1f, 1f, 0.5f, 0.5f, 0.8f), 300L)
+        assertTrue(mover.parts.isEmpty())
+        assertEquals(FilmRegion(1000, 1000, 8000, 8000), mover.at)
+    }
+
+    @Test
+    fun aStreamThatBeginsAnewIsMadeSmallerAgain() {
+        val film = moving()
+        film.set(small)
+        mover.streamAnew()
+        assertNull(film.keep())
+        assertEquals(ninety, mover.at)
+        assertEquals(1, film.losses)
+        film.keep()
+        assertEquals(1, film.losses)
+    }
+
+    @Test
+    fun aStreamThatBeginsAnewDuringTheGlideArrivesAllTheSame() {
+        var steps = 0
+        val film = VideoZoom(mover, mark, nowMs = { now }, nap = {
+            now += it
+            if (++steps == 10) mover.streamAnew()
+        }, aside = { it() })
+        assertTrue(film.isAvailable)
+        film.set(Zoom(1.344f, 1.344f, 0.5f, 0.5f))
+        film.set(Zoom(1.344f, 1.344f, 0.5f, 0.5f, 0.8f), 300L)
+        assertEquals(middle, mover.part)
+        assertEquals(FilmRegion(1000, 1000, 8000, 8000), mover.at)
+    }
+
+    @Test
+    fun theNextHelperPutsASmallFilmBack() {
+        moving().set(small)
+        assertTrue(mark.isSet)
+        // Before it has even looked for the chip, as at its start.
+        val next = VideoZoom(mover, mark, nowMs = { now })
+        assertNull(next.reset())
+        assertEquals(FilmRegion.WHOLE, mover.at)
+        assertFalse(mark.isSet)
+    }
+
+    @Test
+    fun theHairStaysOffWhileAFilmIsSmaller() {
+        val film = moving()
+        film.brim(true)
+        film.set(small)
+        assertEquals(FilmRegion.BRIM, mover.part)
+        mover.streamAnew()
+        film.brim(true)
+        assertEquals("a film that comes on smaller gets it too", FilmRegion.BRIM, mover.part)
+        film.keep()
+        assertEquals(ninety, mover.at)
+        film.reset()
+        assertEquals(FilmRegion.BRIM, mover.part)
+        assertEquals(FilmRegion.WHOLE, mover.at)
+    }
+
+    @Test
+    fun theHairIsWrittenAheadOfTheFirstPictureOfASmallerFilmToo() {
+        val film = moving()
+        film.set(small)
+        mover.streamAnew()
+        mover.playing = false
+        mover.parts.clear()
+        assertFalse(film.brim(true))
+        assertTrue(mover.parts.isEmpty())
+        assertTrue(film.brim(true, ahead = true))
+        assertEquals(listOf(FilmRegion.BRIM), mover.parts)
     }
 }

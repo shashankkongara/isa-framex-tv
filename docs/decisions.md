@@ -26,6 +26,7 @@ Each entry says what the reason rests on:
 | [8](#8-the-method-follows-the-film-not-a-list-of-apps) | The method follows the film, not a list of apps | The same app can show films in different ways |
 | [9](#9-a-smaller-film-window-needs-crop) | A smaller film window needs crop | The chip cannot make the window larger |
 | [10](#10-the-general-methods-stay-in-the-app) | The general methods stay in the app | Other makes and other cases |
+| [24](#24-one-size-for-every-film-100--is-a-full-screen) | One size for every film, 100 % is a full screen | The same number means the same for every film |
 | [11](#11-a-light-meter-instead-of-pictures) | A light meter instead of pictures | Works in protected apps, does not disturb the film |
 | [12](#12-no-screenshots-while-the-light-meter-works) | No screenshots while the light meter works | Each one stalled the 4K film |
 | [13](#13-late-is-better-than-wrong) | Late is better than wrong | A wrong zoom cuts into the film |
@@ -204,6 +205,20 @@ device of another make. See [other-devices.md](other-devices.md).
 **The order is crop, oversize, magnifier.** Crop gives the display chip only positions inside the panel, which is what it expects (read). Oversize goes past the
 edges, and each chip decides for itself what to do with that. There are two exceptions where oversize comes first: tunneled films without a
 chip service, and devices where screenshots under crop show only the enlarged part. There the app could no longer see that a film opens up.
+
+### 24. One size for every film, 100 % is a full screen
+
+**Decision.** The Size row is a share of the size that fills the screen. It has one stop where nothing of the film is cut off. Below that the
+film itself gets smaller.
+
+**Why.** The owner wanted to set the size freely, smaller and bigger. The scale before went from "nothing lost" to "full" in tenths, so
+the same number meant another size for each shape, and it did nothing for films without bars.
+
+**Detail.** The share that fills the bars (`fill`) is still read from choices stored earlier, and is turned into a size at the first press.
+While a film is smaller, the light meter's points are moved inwards with it, so bars that are left are still noticed.
+
+**Not the same** as Size under Align picture: that one makes the whole projected picture smaller through the maker's correction page,
+menus included, and takes many seconds.
 
 ## Finding the bars
 

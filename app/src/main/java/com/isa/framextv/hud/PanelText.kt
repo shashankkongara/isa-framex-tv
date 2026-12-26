@@ -25,6 +25,7 @@ internal enum class Word(val resId: Int) {
     ZOOM_OFF(R.string.hud_zoom_off),
     ZOOM_AUTO(R.string.hud_zoom_auto),
     PERCENT(R.string.hud_percent),
+    SIZE_WHOLE(R.string.hud_size_whole),
     SHAPE_CROP(R.string.hud_shape_crop),
     SHAPE_BALANCED(R.string.hud_shape_balanced),
     SHAPE_STRETCH(R.string.hud_shape_stretch),
@@ -163,8 +164,13 @@ internal object PanelWriter {
         return when (row) {
             PanelRow.ZOOM -> RowText(row, words.say(Word.ROW_ZOOM), choiceLabel(state.choice, words), selected, true, true, true)
             PanelRow.SIZE -> RowText(
-                row, words.say(Word.ROW_SIZE), words.say(Word.PERCENT, SizeSteps.percent(prefs)), selected, true,
-                canGoLeft = SizeSteps.canLess(prefs), canGoRight = SizeSteps.canMore(prefs),
+                row, words.say(Word.ROW_SIZE),
+                words.say(
+                    if (SizeSteps.isWhole(prefs, state.sizes)) Word.SIZE_WHOLE else Word.PERCENT,
+                    SizeSteps.percent(prefs, state.sizes),
+                ),
+                selected, true,
+                canGoLeft = SizeSteps.canLess(prefs, state.sizes), canGoRight = SizeSteps.canMore(prefs, state.sizes),
             )
             // A zoom method that cannot stretch always crops, whatever shape is stored.
             PanelRow.SHAPE ->

@@ -21,7 +21,8 @@ internal object HelperCommands {
 
     /**
      * The command that shows [zoom] in the helper's [mode] ("crop", "oversize" or "video") over
-     * [durationMs]: "SET <mode> sx sy cx cy ms", or a reset when [zoom] is no zoom. The zoom is
+     * [durationMs]: "SET <mode> sx sy cx cy ms", with the size at the end when it is smaller than
+     * the screen, or a reset when [zoom] is no zoom. The zoom is
      * made safe first. Numbers always use a full stop and four decimals, whatever the device's
      * language, because the helper reads them that way.
      */
@@ -31,7 +32,7 @@ internal object HelperCommands {
         return String.format(
             Locale.US, "SET %s %.4f %.4f %.4f %.4f %d",
             mode, z.sx, z.sy, z.cx, z.cy, durationMs.coerceAtLeast(0L),
-        )
+        ) + if (z.isSmaller) String.format(Locale.US, " %.4f", z.size) else ""
     }
 
     /** What the helper made of a command. */
@@ -65,6 +66,10 @@ internal object HelperCommands {
     /** True when the helper said that it found a video chip it can ask to enlarge a film. */
     fun canZoomFilm(displayInfo: String?): Boolean =
         displayInfo != null && "video=1" in displayInfo.split(' ')
+
+    /** True when the helper said that the video chip can also show a film smaller than the screen. */
+    fun canShrinkFilm(displayInfo: String?): Boolean =
+        displayInfo != null && "smaller=1" in displayInfo.split(' ')
 
     /** True when the helper said that it can measure how bright a point of the projected picture is. */
     fun canMeasure(displayInfo: String?): Boolean =
@@ -249,6 +254,9 @@ class DisplayEngine internal constructor(
 
     /** The video chip enlarges the film alone; the two forms that work on the display enlarge everything. */
     override val zoomsEverything: Boolean get() = id != EngineId.VIDEO
+
+    override val canShrink: Boolean
+        get() = id == EngineId.VIDEO && link.isConnected && HelperCommands.canShrinkFilm(link.displayInfo)
 
     /** The helper scales each axis on its own. */
     override val canStretch: Boolean get() = true

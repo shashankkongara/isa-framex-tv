@@ -182,7 +182,7 @@ its spelling.
 | 318 | `getSignalAPL` | none | ret, average brightness of the film | works, not used: one number for the whole film, taken before the source region |
 | 470 | `setWindowHSLRange` | x, y, w, h | one number | useless: accepted, but the result of the measurement is not handed out |
 | 471 | `getWindowHSLHist` | none | ret, then four lists | useless: the lists were always empty (the probe reads three of them) |
-| 331, 332 | `testSetOutputRegion`, `testGetOutputRegion` | x, y, w, h / none | none / ret, x, y, w, h | not tried: the film's place on the panel |
+| 331, 332 | `testSetOutputRegion`, `testGetOutputRegion` | x, y, w, h / none | none / ret, x, y, w, h | **used**: the film's place on the panel, for a film smaller than the screen. Tried by hand: at once, no dark moment in the log, never beyond the panel, and a new stream fills the screen again by itself. Whether the shade of Dolby Vision shows there was not measured |
 | 2, 3 | `setAspectRatio`, `getAspectRatio` | one number / none | none / ret, value | not tried: the log says that the maker locks the aspect ratio in network apps |
 | 4, 5 | `setOverscanEnable`, `getOverscanEnable` | one number / none | none / ret, value | not tried |
 | 257, 258, 262, 263, 265, 267 | `getSignalDRType`, `getSignalRatio`, `getSignalCodecType`, `getSignalColorSpace`, `getSignalIsUHD`, `getSignalFrameDelay` | none | ret, value (258: two values) | not tried |
@@ -363,8 +363,8 @@ The copied files are the maker's work. They are **not** in this repository and m
 | Stalls of the film during those glides | no pause over 75 ms | measured with `tools/dev/frames.py` |
 | Steps in a glide of 0.9 s in the app | 50 to 54 in five glides; 33 in a sixth (ZEE5, 7 s after its 4K stream began), longest pause 63 ms, reason not known | counted in the log |
 
-`FilmRegion.closeTo()` allows a difference of 100 (one percent) when it compares what was asked with
-what is shown.
+`FilmRegion.closeTo()` allows a difference of 60 when it compares what was asked with what is shown: more
+than the rounding, less than the smallest step of the Size row (100).
 
 **When the region is lost.** The system shows the film whole again whenever its stream begins anew. That
 happens when the picture gets sharper or coarser, with the next film, and when another app takes over the

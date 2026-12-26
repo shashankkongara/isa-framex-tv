@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.RememberScope
 import com.isa.framextv.core.Shape
+import com.isa.framextv.core.SizeRange
 import com.isa.framextv.core.ZoomChoice
 import com.isa.framextv.core.ZoomPrefs
 import com.isa.framextv.service.GestureMachine
@@ -59,15 +60,15 @@ class PanelSessionTest {
     fun leftAndRightOnSizeStepThePrefsAndSayNothingAtTheEnds() {
         val session = sessionOn(PanelRow.SIZE)
         assertEquals(
-            actions(PanelAction.ChangePrefs(ZoomPrefs(extra = 1.02f))),
+            actions(PanelAction.ChangePrefs(ZoomPrefs(extra = 1.01f))),
             session.press(PanelButton.RIGHT, panelState()),
         )
         assertEquals(
-            actions(PanelAction.ChangePrefs(ZoomPrefs(fill = 0.9f))),
-            session.press(PanelButton.LEFT, panelState()),
+            actions(PanelAction.ChangePrefs(ZoomPrefs(extra = 0.99f))),
+            session.press(PanelButton.LEFT, panelState().copy(sizes = SizeRange(least = 0.5f))),
         )
         assertEquals(actions(), session.press(PanelButton.RIGHT, panelState(prefs = ZoomPrefs(extra = ZoomPrefs.MAX_EXTRA))))
-        assertEquals(actions(), session.press(PanelButton.LEFT, panelState(prefs = ZoomPrefs(fill = 0f))))
+        assertEquals(actions(), session.press(PanelButton.LEFT, panelState()))
     }
 
     @Test
@@ -441,11 +442,12 @@ class HoldRepeatTest {
     }
 
     @Test
-    fun oneHoldRunsThroughTheWholeSizeRowAndALostReleaseEndsByItself() {
+    fun oneHoldGoesFromAFullScreenToTheSmallestSizeAndALostReleaseEndsByItself() {
         hold.start(right, PanelButton.RIGHT, 0L)
-        var prefs = ZoomPrefs(fill = 0f)
-        repeat(steps(until = 60_000L)) { prefs = SizeSteps.more(prefs) }
-        assertFalse(SizeSteps.canMore(prefs))
+        val range = SizeRange(least = 0.5f)
+        var prefs = ZoomPrefs()
+        repeat(steps(until = 60_000L)) { prefs = SizeSteps.less(prefs, range) }
+        assertFalse(SizeSteps.canLess(prefs, range))
         assertNull(hold.button)
     }
 

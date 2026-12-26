@@ -4,6 +4,7 @@ import com.isa.framextv.core.PictureRect
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.RememberScope
 import com.isa.framextv.core.Shape
+import com.isa.framextv.core.SizeRange
 import com.isa.framextv.core.ZoomChoice
 import com.isa.framextv.core.ZoomMath
 import com.isa.framextv.core.ZoomPrefs
@@ -145,15 +146,17 @@ class PanelWriterTest {
 
     @Test
     fun theSizeRowShowsAPercentageOfFullFill() {
-        fun row(prefs: ZoomPrefs) = write(panelState(prefs = prefs)).row(PanelRow.SIZE)
+        val film = SizeRange(whole = 0.744f, least = 0.5f)
+        fun row(prefs: ZoomPrefs) = write(panelState(prefs = prefs).copy(sizes = film)).row(PanelRow.SIZE)
         assertEquals("100%", row(ZoomPrefs()).value)
-        assertEquals("50%", row(ZoomPrefs(fill = 0.5f)).value)
         assertEquals("110%", row(ZoomPrefs(extra = 1.1f)).value)
+        assertEquals("74% · all of it", row(ZoomPrefs(extra = 0.744f)).value)
+        assertEquals("73%", row(ZoomPrefs(extra = 0.73f)).value)
 
         // The arrows show which way there is still room to go.
         assertTrue(row(ZoomPrefs()).canGoLeft && row(ZoomPrefs()).canGoRight)
-        val least = row(ZoomPrefs(fill = 0f))
-        assertEquals("0%", least.value)
+        val least = row(ZoomPrefs(extra = 0.5f))
+        assertEquals("50%", least.value)
         assertFalse(least.canGoLeft)
         assertTrue(least.canGoRight)
         val most = row(ZoomPrefs(extra = ZoomPrefs.MAX_EXTRA))

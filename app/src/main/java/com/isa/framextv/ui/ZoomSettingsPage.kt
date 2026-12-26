@@ -95,6 +95,19 @@ internal class ZoomSettingsPage(host: PageHost) : Page(host) {
         }
 
         rows.heading(text(R.string.ui_zoom_new_heading))
+        choice(
+            R.string.ui_zoom_size,
+            R.string.ui_zoom_size_summary,
+            options = Options.SIZE_PERCENT.map {
+                ChoicePage.Option(
+                    text(R.string.ui_zoom_one, it.toInt()),
+                    if (it == 100L) text(R.string.ui_zoom_size_full) else null,
+                )
+            },
+            chosen = { Options.nearest(Options.SIZE_PERCENT, Math.round(settings.defaultSize * 100f).toLong()) },
+        ) {
+            settings.defaultSize = Options.SIZE_PERCENT[it] / 100f
+        }
         val shapes = listOf(
             Shape.CROP to R.string.ui_shape_crop_summary,
             Shape.BALANCED to R.string.ui_shape_balanced_summary,

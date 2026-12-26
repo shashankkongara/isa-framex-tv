@@ -11,7 +11,7 @@ The code is the truth. If a document is wrong, correct the document.
 1. An accessibility service (`FrameXService`) watches which app is in front and what plays.
 2. A helper process with the rights of the ADB shell does what an app may not. They talk over loopback.
 3. The bars are measured with the maker's light meter: brightness of single points of the picture.
-4. The maker's video chip shows a smaller part of the film, larger (`video`). Other methods: `crop`,
+4. The maker's video chip shows a smaller part of the film, larger, or the film smaller (`video`). Other methods: `crop`,
    `oversize`, `magnify`.
 5. Every zoom the app makes has a guard that takes it off again. One tried by hand has none.
 
@@ -36,7 +36,7 @@ Tests mirror these folders (`data/` has none). Scripts for users are in `tools/`
 ./build.sh                                    # release APK, offline (first time: ONLINE=1 ./build.sh)
 ./build.sh :app:testDebugUnitTest             # all unit tests; add --tests '*EdgeFinderTest*' for some
 tools/install.sh emulator-5580                # installs the APK that is there; does NOT rebuild
-tools/dev/round.sh -i emulator-5580 all emulator-5582 all    # installs, then 49 checks on each
+tools/dev/round.sh -i emulator-5580 all emulator-5582 all    # installs, then 54 checks on each
 adb shell am broadcast -a com.isa.framextv.DEBUG --es do state          # then read state.txt or logcat
 tools/reset-zoom.sh                           # rescue: the normal picture
 ```

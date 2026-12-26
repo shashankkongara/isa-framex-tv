@@ -1,6 +1,7 @@
 package com.isa.framextv.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Random
@@ -35,7 +36,9 @@ class ZoomMathEdgesTest {
         assertEquals(scopeZoom * 1.5f, ZoomMath.zoomFor(scope, ZoomPrefs(extra = 1.5f), false).sx, 0.003f)
         assertEquals(scopeZoom * ZoomPrefs.MAX_EXTRA, ZoomMath.zoomFor(scope, ZoomPrefs(extra = 5f), false).sx, 0.003f)
         // Less than 1 would show the bars again: it counts as none.
-        assertEquals(scopeZoom, ZoomMath.zoomFor(scope, ZoomPrefs(extra = 0.5f), false).sx, 0.002f)
+        assertEquals(scopeZoom * 0.9f, ZoomMath.zoomFor(scope, ZoomPrefs(extra = 0.9f), false).sx, 0.002f)
+        // No smaller than the film came, where the zoom method cannot do that.
+        assertEquals(ZoomSpec.IDENTITY, ZoomMath.zoomFor(scope, ZoomPrefs(extra = 0.5f), false))
         // Extra works on top of "nothing lost" as well.
         assertEquals(1.2f, ZoomMath.zoomFor(scope, ZoomPrefs(fill = 0f, extra = 1.2f), false).sx, 0.002f)
     }
@@ -200,8 +203,12 @@ class ZoomMathEdgesTest {
         assertTrue(ZoomMath.zoomFor(ZoomChoice.Auto, prefs, PictureRect(0f, 0.01f, 1f, 0.99f), frame, false).isIdentity)
         assertTrue(ZoomMath.zoomFor(ZoomChoice.Auto, prefs, PictureRect(0.01f, 0.005f, 0.995f, 1f), frame, false).isIdentity)
         assertEquals(1f / 0.96f, ZoomMath.zoomFor(ZoomChoice.Auto, prefs, PictureRect(0f, 0.02f, 1f, 0.98f), frame, false).sy, 0.002f)
-        // No bars found: even the extra zoom stays off.
-        assertTrue(ZoomMath.zoomFor(ZoomChoice.Auto, ZoomPrefs(extra = 1.5f), PictureRect.FULL, frame, false).isIdentity)
+        // No bars found: only a size of the viewer's own makes a difference.
+        assertTrue(ZoomMath.zoomFor(ZoomChoice.Auto, ZoomPrefs(), PictureRect.FULL, frame, false).isIdentity)
+        assertEquals(1.5f, ZoomMath.zoomFor(ZoomChoice.Auto, ZoomPrefs(extra = 1.5f), PictureRect.FULL, frame, false).sx, 0f)
+        assertEquals(ZoomSpec(size = 0.9f), ZoomMath.zoomFor(ZoomChoice.Auto, ZoomPrefs(extra = 0.9f), PictureRect.FULL, frame, false, true))
+        assertTrue(ZoomMath.zoomFor(ZoomChoice.Off, ZoomPrefs(extra = 0.9f), PictureRect.FULL, frame, false, true).isIdentity)
+        assertTrue(ZoomMath.zoomFor(ZoomChoice.Auto, ZoomPrefs(extra = 0.9f), null, frame, false, true).isIdentity)
         assertTrue(ZoomMath.zoomFor(ZoomChoice.Auto, ZoomPrefs(extra = 1.5f), null, frame, false).isIdentity)
     }
 
@@ -235,5 +242,41 @@ class ZoomMathEdgesTest {
         val prefs = ZoomPrefs(Shape.STRETCH, fill = 1f, extra = 2f, shiftY = 1f, keepSubtitles = true)
         assertEquals(ZoomSpec.IDENTITY, ZoomMath.zoomFor(ZoomChoice.Off, prefs, scope, frame, false))
         assertEquals(ZoomSpec.IDENTITY, ZoomMath.zoomFor(ZoomChoice.Off, prefs, null, frame, true))
+    }
+
+    @Test
+    fun belowItsOwnSizeAFilmGetsASmallerPlace() {
+        // 0.6 of a full screen: 0.6 * 1.344 of the film's own size.
+        val small = ZoomMath.zoomFor(scope, ZoomPrefs(extra = 0.6f), false, canShrink = true)
+        assertEquals(1f, small.sx, 0.001f)
+        assertEquals(scopeZoom * 0.6f, small.size, 0.002f)
+        assertFalse(small.isIdentity)
+        assertEquals("81%", ZoomMath.percentLabel(small))
+        // Stretched, the bars stay away and the picture keeps the shape of the screen.
+        val stretched = ZoomMath.zoomFor(scope, ZoomPrefs(Shape.STRETCH, extra = 0.9f), false, canShrink = true)
+        assertEquals(0.9f, stretched.size, 0.001f)
+        assertEquals(1f, stretched.sx, 0.001f)
+        assertEquals(scopeZoom, stretched.sy, 0.002f)
+        assertEquals(ZoomSpec.MIN_SIZE, ZoomMath.zoomFor(PictureRect.FULL, ZoomPrefs(extra = 0.1f), false, true).size, 0f)
+    }
+
+    @Test
+    fun theSizesOfAFilm() {
+        fun sizes(picture: PictureRect?, shrink: Boolean, shape: Shape = Shape.CROP) =
+            ZoomMath.sizesFor(ZoomChoice.Auto, ZoomPrefs(shape), picture, frame, false, shrink)
+        assertEquals(1f / scopeZoom, sizes(scope, true).whole, 0.002f)
+        assertEquals(0.5f, sizes(scope, true).least, 0f)
+        assertEquals(1f / scopeZoom, sizes(scope, false).least, 0.002f)
+        assertEquals(SizeRange(1f, 0.5f), sizes(PictureRect.FULL, true))
+        assertEquals(SizeRange(1f, 1f), sizes(PictureRect.FULL, false))
+        assertEquals(SizeRange(1f, 0.5f), sizes(null, false))
+        assertEquals(1f, sizes(scope, true, Shape.STRETCH).whole, 0f)
+    }
+
+    @Test
+    fun aPointOfASmallerFilmLiesFurtherIn() {
+        assertEquals(Spot(500, 9500), Spot(0, 10_000).onFilm(0.9f))
+        assertEquals(Spot(5_000, 5_000), Spot(5_000, 5_000).onFilm(0.5f))
+        assertEquals(Spot(30, 40), Spot(30, 40).onFilm(1f))
     }
 }

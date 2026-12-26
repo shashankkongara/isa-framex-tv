@@ -2,6 +2,7 @@ package com.isa.framextv.hud
 
 import com.isa.framextv.core.PictureRect
 import com.isa.framextv.core.RememberScope
+import com.isa.framextv.core.SizeRange
 import com.isa.framextv.core.ZoomChoice
 import com.isa.framextv.core.ZoomPrefs
 import com.isa.framextv.core.ZoomSpec
@@ -40,6 +41,8 @@ data class PanelState(
     val quality: String? = null,
     /** One line more about that, or null. */
     val qualityNote: String? = null,
+    /** What the Size row can do for the picture on screen. */
+    val sizes: SizeRange = SizeRange(),
 )
 
 /** What the viewer did in the panel. */

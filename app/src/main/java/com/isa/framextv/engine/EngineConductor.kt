@@ -317,7 +317,7 @@ internal class EngineConductor(
         sendFailed = false
         try {
             // The magnifier answers before apply() returns, the display engines a moment later.
-            to.apply(zoom, durationMs) { error -> onSent(number, error) }
+            to.apply(if (to.canShrink) zoom else zoom.copy(size = 1f), durationMs) { error -> onSent(number, error) }
         } catch (t: Throwable) {
             Log.w(TAG, "zoom engines: ${to.id.key} failed", t)
             // Asked for again at the next beat.

@@ -22,9 +22,12 @@ enum class Shape(val key: String) {
 /** How a zoom is shaped once the picture's place in the frame is known. */
 data class ZoomPrefs(
     val shape: Shape = Shape.CROP,
-    /** 0 = only as far as nothing is lost, 1 = until the screen is full. */
+    /**
+     * 0 = only as far as nothing is lost, 1 = until the screen is full. Choices stored by older
+     * versions have it; the panel now leaves it at 1 and changes [extra] alone.
+     */
     val fill: Float = 1f,
-    /** Extra zoom on top of that. 1 = none. */
+    /** The size compared to that: 1 = just that, 1.1 = a tenth bigger, 0.9 = a tenth smaller. */
     val extra: Float = 1f,
     /** Moves the view up (below 0) or down (above 0) within the room there is. -1 to 1. */
     val shiftY: Float = 0f,
@@ -33,11 +36,12 @@ data class ZoomPrefs(
 ) {
     fun normalized(): ZoomPrefs = copy(
         fill = if (fill.isNaN()) 1f else fill.coerceIn(0f, 1f),
-        extra = if (extra.isNaN()) 1f else extra.coerceIn(1f, MAX_EXTRA),
+        extra = if (extra.isNaN()) 1f else extra.coerceIn(MIN_EXTRA, MAX_EXTRA),
         shiftY = if (shiftY.isNaN()) 0f else shiftY.coerceIn(-1f, 1f),
     )
 
     companion object {
+        const val MIN_EXTRA = 0.5f
         const val MAX_EXTRA = 2f
     }
 }

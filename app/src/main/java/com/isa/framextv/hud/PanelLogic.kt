@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.RememberScope
 import com.isa.framextv.core.Shape
+import com.isa.framextv.core.SizeRange
 import com.isa.framextv.core.ZoomChoice
 import com.isa.framextv.core.ZoomPrefs
 import com.isa.framextv.service.KeyFlow
@@ -180,7 +181,7 @@ internal class HoldRepeat {
         /** The time between two steps after that. */
         const val EVERY_MS = 100L
 
-        /** The end of the repeating should the release get lost. Enough for the whole Size row. */
+        /** The end of the repeating should the release get lost. Enough for nearly half of the Size row. */
         const val LONGEST_MS = 7_000L
     }
 }
@@ -243,52 +244,58 @@ internal object ZoomChoices {
 }
 
 /**
- * The Size row. To the viewer it is one scale from 0 % to 200 % with "full fill" at 100 %. Below
- * 100 % it is [ZoomPrefs.fill] in tenths (how far from "nothing lost" to "screen full"); above
- * 100 % it is [ZoomPrefs.extra] in steps of 0.02 (zoom on top of a full screen).
+ * The Size row: one scale from 50 % to 200 % in steps of one percent, with a full screen at 100 %.
+ * It has one more stop, where the picture is as big as it can be with nothing cut off
+ * ([SizeRange.whole], 74 % for a 2.39:1 film). It takes the place of the step next to it.
  */
 internal object SizeSteps {
-    private const val FILL_STEPS = 10
-    private const val EXTRA_STEPS = 50
+    private const val STEPS = 100
     private const val EDGE = 0.0005f
-    private val MOST_EXTRA_STEPS = ((ZoomPrefs.MAX_EXTRA - 1f) * EXTRA_STEPS).roundToInt()
+    private const val NEAR = 0.005f
 
-    /** One step smaller: extra comes off first, then fill. At the bottom nothing changes. */
-    fun less(prefs: ZoomPrefs): ZoomPrefs {
-        val p = prefs.normalized()
-        return when {
-            p.extra > 1f + EDGE -> p.copy(extra = extraAt(max(0, Steps.below((p.extra - 1.0) * EXTRA_STEPS))))
-            p.fill > EDGE -> p.copy(extra = 1f, fill = fillAt(max(0, Steps.below(p.fill.toDouble() * FILL_STEPS))))
-            else -> p.copy(extra = 1f, fill = 0f)
-        }
+    /** One step smaller. At the bottom nothing changes. */
+    fun less(prefs: ZoomPrefs, range: SizeRange): ZoomPrefs {
+        val now = sizeOf(prefs, range)
+        val first = floor(now * STEPS).toInt() + 1
+        val next = (first downTo first - 3).map { stop(it, range) }.first { it < now - EDGE }
+        return if (canLess(prefs, range)) at(prefs, max(next, range.least)) else prefs
     }
 
-    /** One step bigger: fill goes up to full first, then extra. At the top nothing changes. */
-    fun more(prefs: ZoomPrefs): ZoomPrefs {
-        val p = prefs.normalized()
-        return when {
-            p.fill < 1f - EDGE -> p.copy(fill = fillAt(min(FILL_STEPS, Steps.above(p.fill.toDouble() * FILL_STEPS))))
-            p.extra < ZoomPrefs.MAX_EXTRA - EDGE ->
-                p.copy(fill = 1f, extra = extraAt(min(MOST_EXTRA_STEPS, Steps.above((p.extra - 1.0) * EXTRA_STEPS))))
-            else -> p.copy(fill = 1f, extra = ZoomPrefs.MAX_EXTRA)
-        }
+    /** One step bigger. At the top nothing changes. */
+    fun more(prefs: ZoomPrefs, range: SizeRange): ZoomPrefs {
+        val now = sizeOf(prefs, range)
+        val first = ceil(now * STEPS).toInt() - 1
+        val next = (first..first + 3).map { stop(it, range) }.first { it > now + EDGE }
+        return if (canMore(prefs, range)) at(prefs, min(next, ZoomPrefs.MAX_EXTRA)) else prefs
     }
 
     /** True when [less] would make it smaller. */
-    fun canLess(prefs: ZoomPrefs): Boolean = prefs.normalized().let { it.extra > 1f + EDGE || it.fill > EDGE }
+    fun canLess(prefs: ZoomPrefs, range: SizeRange): Boolean = sizeOf(prefs, range) > range.least + EDGE
 
     /** True when [more] would make it bigger. */
-    fun canMore(prefs: ZoomPrefs): Boolean =
-        prefs.normalized().let { it.fill < 1f - EDGE || it.extra < ZoomPrefs.MAX_EXTRA - EDGE }
+    fun canMore(prefs: ZoomPrefs, range: SizeRange): Boolean = sizeOf(prefs, range) < ZoomPrefs.MAX_EXTRA - EDGE
 
-    /** The size as a percentage of full fill: 50 for half fill, 100 for full, 110 for full and a tenth extra. */
-    fun percent(prefs: ZoomPrefs): Int = prefs.normalized().let { (it.fill * it.extra * 100f).roundToInt() }
+    /** The size as a percentage of a full screen. */
+    fun percent(prefs: ZoomPrefs, range: SizeRange): Int = (sizeOf(prefs, range) * STEPS).roundToInt()
 
-    // Made from whole numbers each time, so a hundred steps up and down land on clean values
+    /** True when the picture is as big as it can be with nothing cut off, although it does not fill the screen. */
+    fun isWhole(prefs: ZoomPrefs, range: SizeRange): Boolean =
+        range.whole < 1f - NEAR && abs(sizeOf(prefs, range) - range.whole) < EDGE
+
+    /** The size on screen: no smaller than the zoom method in use can show, whatever is stored. */
+    private fun sizeOf(prefs: ZoomPrefs, range: SizeRange): Float {
+        val p = prefs.normalized()
+        return ((range.whole + (1f - range.whole) * p.fill) * p.extra).coerceIn(range.least, ZoomPrefs.MAX_EXTRA)
+    }
+
+    // Made from a whole number each time, so a hundred steps up and down land on clean values
     // instead of collecting rounding errors.
-    private fun fillAt(step: Int): Float = step / FILL_STEPS.toFloat()
+    private fun stop(step: Int, range: SizeRange): Float {
+        val even = step / STEPS.toFloat()
+        return if (abs(even - range.whole) <= NEAR) range.whole else even
+    }
 
-    private fun extraAt(step: Int): Float = (EXTRA_STEPS + step) / EXTRA_STEPS.toFloat()
+    private fun at(prefs: ZoomPrefs, size: Float): ZoomPrefs = prefs.normalized().copy(fill = 1f, extra = size)
 }
 
 /**
@@ -387,7 +394,7 @@ internal class PanelSession {
     private fun change(state: PanelState, forward: Boolean): PanelAction? = when (selected) {
         PanelRow.ZOOM ->
             PanelAction.Choose(if (forward) ZoomChoices.next(state.choice) else ZoomChoices.previous(state.choice))
-        PanelRow.SIZE -> prefsChange(state, if (forward) SizeSteps.more(state.prefs) else SizeSteps.less(state.prefs))
+        PanelRow.SIZE -> prefsChange(state, if (forward) SizeSteps.more(state.prefs, state.sizes) else SizeSteps.less(state.prefs, state.sizes))
         PanelRow.SHAPE ->
             if (state.canStretch) {
                 prefsChange(state, state.prefs.copy(shape = Steps.around(Shape.entries, state.prefs.shape, forward)))

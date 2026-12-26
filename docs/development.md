@@ -184,7 +184,7 @@ display *does* (read from Android's compositor, the part that puts the screen to
 
 ```bash
 python3 tools/dev/emu.py list
-python3 tools/dev/emu.py emulator-5580 pixels shapes geometry secure memory pause \
+python3 tools/dev/emu.py emulator-5580 pixels shapes geometry secure size memory pause \
     keys engines crash opens own standby info
 ```
 
@@ -194,6 +194,7 @@ python3 tools/dev/emu.py emulator-5580 pixels shapes geometry secure memory paus
 | `shapes` | 1.85, 2.00 and 4:3 get their own zoom; a film without bars is left alone | 4 |
 | `geometry` | A video view smaller than the screen is zoomed to fill it | 2 |
 | `secure` | Protected video: no guessing; a shape picked by hand works | 5 |
+| `size` | The size set by the viewer: smaller, bigger, one percent a press, and for a film without bars | 5 |
 | `memory` | A choice belongs to the film it was made for | 3 |
 | `pause` | Pause shows the whole picture, play zooms again | 2 |
 | `keys` | Button presses, holding Back, the panel, a short Back | 8 |
@@ -204,7 +205,7 @@ python3 tools/dev/emu.py emulator-5580 pixels shapes geometry secure memory paus
 | `standby` | Standby takes the zoom off, waking up brings it back | 4 |
 | `info` | Prints the state dump; checks nothing | - |
 
-That makes 49 checks on each emulator, 98 in all, in just under two minutes when both run at the same
+That makes 54 checks on each emulator, 108 in all, in about three minutes when both run at the same
 time:
 
 ```bash

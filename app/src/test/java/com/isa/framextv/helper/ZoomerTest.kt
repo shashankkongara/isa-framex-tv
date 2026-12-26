@@ -93,6 +93,6 @@ class ZoomerTest {
 
     @Test
     fun theAppIsToldWhetherThereIsAChip() {
-        assertTrue(zoomer.describe().endsWith(" display=1 video=1"))
+        assertTrue(zoomer.describe().endsWith(" display=1 video=1 smaller=0"))
     }
 }

@@ -18,6 +18,8 @@
     <string name="hud_zoom_auto">Auto</string>
     <!-- A size such as 110%. -->
     <string name="hud_percent">%1$d%%</string>
+    <!-- The size at which nothing of the film is cut off. -->
+    <string name="hud_size_whole">%1$d%% · all of it</string>
     <string name="hud_shape_crop">Crop</string>
     <string name="hud_shape_balanced">Balanced</string>
     <string name="hud_shape_stretch">Stretch</string>

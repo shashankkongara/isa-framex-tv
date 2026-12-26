@@ -117,6 +117,11 @@ class Settings private constructor(context: Context) {
         get() = prefs.getBoolean(KEY_DEFAULT_SUBTITLES, false)
         set(value) = prefs.edit().putBoolean(KEY_DEFAULT_SUBTITLES, value).apply()
 
+    /** The size films start with that have none of their own yet: 1 fills the screen. */
+    var defaultSize: Float
+        get() = ZoomPrefs(extra = prefs.getFloat(KEY_DEFAULT_SIZE, 1f)).normalized().extra
+        set(value) = prefs.edit().putFloat(KEY_DEFAULT_SIZE, value).apply()
+
     /** Where a choice made in the quick panel is remembered unless the viewer says otherwise. A RememberScope key. */
     var defaultRemember: String
         get() = prefs.getString(KEY_DEFAULT_REMEMBER, "title") ?: "title"
@@ -158,7 +163,7 @@ class Settings private constructor(context: Context) {
     }
 
     /** The preferences new films start from. */
-    fun defaultPrefs(): ZoomPrefs = ZoomPrefs(shape = defaultShape, keepSubtitles = defaultKeepSubtitles)
+    fun defaultPrefs(): ZoomPrefs = ZoomPrefs(shape = defaultShape, extra = defaultSize, keepSubtitles = defaultKeepSubtitles)
 
     fun addListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -184,6 +189,7 @@ class Settings private constructor(context: Context) {
         const val KEY_START_HELPER = "startHelperAtBoot"
         const val KEY_DEFAULT_SHAPE = "defaultShape"
         const val KEY_DEFAULT_SUBTITLES = "defaultKeepSubtitles"
+        const val KEY_DEFAULT_SIZE = "defaultSize"
         const val KEY_DEFAULT_REMEMBER = "defaultRemember"
         const val KEY_SETUP_DONE = "setupDone"
         private const val EXTRA_PREFIX = "x."

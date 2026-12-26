@@ -214,8 +214,8 @@ The contract is in `helper/Protocol.kt`; the parser is `Command.parse` in `helpe
 |---|---|---|
 | `HELLO <token>` | `OK <version> sdk=<n> uid=<n>` | Must be the first line. A wrong token gets `ERR bad token` and the connection is closed |
 | `WHO` | `OK` | As the first line, instead of `HELLO`: "announce yourself again". Then the connection is closed |
-| `INFO` | `OK logical=WxH physical=WxH rotation=R display=0\|1 video=0\|1 spots=0\|1` | What the helper found. `video=1`: the chip can zoom a film. `spots=1`: brightness can be measured |
-| `SET <crop\|oversize\|video> <sx> <sy> <cx> <cy> [ms]` | `OK` | Zoom: scale on each axis (1 to 4), the point that goes to the middle (0 to 1), and how long the glide takes (at most 2,000 ms). A glide goes on after the answer |
+| `INFO` | `OK logical=WxH physical=WxH rotation=R display=0\|1 video=0\|1 smaller=0\|1 spots=0\|1` | What the helper found. `video=1`: the chip can zoom a film. `smaller=1`: it can also show it smaller than the screen. `spots=1`: brightness can be measured |
+| `SET <crop\|oversize\|video> <sx> <sy> <cx> <cy> [ms [size]]` | `OK` | Zoom: scale on each axis (1 to 4), the point that goes to the middle (0 to 1), and how long the glide takes (at most 2,000 ms). `size` (0.5 to 1, only for `video`) is the share of the screen the film is shown on. A glide goes on after the answer |
 | `RESET [ms]` | `OK` | No zoom |
 | `PING` | `OK` | "The zoom is still wanted." Also puts a zoom back that the system dropped |
 | `FILM` | `OK film=0\|1 lost=<n>`, with a film also `size=WxH fps=<n> hdr=<kind>`, and for Dolby Vision `fast=<0\|1>` | Does a film run through the video chip? How often did its zoom have to be put back? What kind of picture is it? `hdr` is `sdr`, `hdr`, `hdr10plus` or `dolby`. Unknown facts are left out |
@@ -346,7 +346,11 @@ first, then the new one starts, without a glide.
 1.03 are not shown at all: they are not worth the movement.
 
 - **Fill by:** *Crop* scales both axes the same. *Stretch* scales only the short one. *Balanced* is in between.
-- **Size:** below 100 % thin bars stay and more of the sides is seen. Above 100 % the picture grows further, up to 200 %.
+- **Size:** 100 % fills the screen, for every film. It goes from 50 % to 200 % in steps of one percent. Below 100 % thin bars stay and
+  more of the sides is seen, down to the size at which nothing is cut off (74 % for a 2.39:1 film; the panel says "all of it"). Below that the film
+  gets a smaller place in the middle of the screen, with black all around (`ZoomSpec.size`). Only the video chip can do that; the other
+  methods stop at the film's own size. A film without bars has a size too, once it is known that it has none. Films without a choice of
+  their own start with the size in the zoom settings (`Settings.defaultSize`).
 - **Move picture:** moves the view up or down within the room there is.
 - **Keep subtitles:** leaves room down to 95 % of the screen's height for subtitles in the lower bar. It has no effect
   with the video chip, because subtitles are not enlarged there.

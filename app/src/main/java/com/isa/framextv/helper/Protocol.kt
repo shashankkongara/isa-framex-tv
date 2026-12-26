@@ -8,9 +8,10 @@ package com.isa.framextv.helper
  *
  * Session:
  *   client: HELLO <token>            server: OK <protocolVersion> sdk=<n> uid=<n>
- *   client: INFO                     server: OK logical=WxH physical=WxH rotation=R display=<0|1> video=<0|1> spots=<0|1>
- *   client: SET <crop|oversize|video> <sx> <sy> <cx> <cy> <durationMs>
- *                                    server: OK            (scale >= 1; cx, cy from 0 to 1)
+ *   client: INFO                     server: OK logical=WxH physical=WxH rotation=R display=<0|1> video=<0|1> smaller=<0|1> spots=<0|1>
+ *   client: SET <crop|oversize|video> <sx> <sy> <cx> <cy> <durationMs> [size]
+ *                                    server: OK            (scale >= 1; cx, cy from 0 to 1; size: the share of
+ *                                                         the screen, 0.5 to 1, for video alone)
  *   client: RESET <durationMs>       server: OK
  *   client: PING                     server: OK            (also re-applies the current zoom)
  *   client: FILM                     server: OK film=<0|1> lost=<n> (does a film run through the video chip now, and

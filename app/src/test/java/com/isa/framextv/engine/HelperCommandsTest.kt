@@ -187,4 +187,13 @@ class HelperCommandsTest {
             HelperCommands.film("OK film=1 lost=1 size=1920x1080 fps=x hdr=new")!!.picture,
         )
     }
+
+    @Test
+    fun aSmallerFilmHasItsSizeAtTheEnd() {
+        assertEquals("SET video 1.0000 1.0000 0.5000 0.5000 300 0.9000", HelperCommands.zoom(Protocol.MODE_VIDEO, ZoomSpec(size = 0.9f), 300))
+        assertTrue(HelperCommands.canShrinkFilm("display=1 video=1 smaller=1 spots=1"))
+        assertFalse(HelperCommands.canShrinkFilm("display=1 video=1 smaller=0 spots=1"))
+        assertFalse(HelperCommands.canShrinkFilm("display=1 video=1 spots=1"))
+        assertFalse(HelperCommands.canShrinkFilm(null))
+    }
 }

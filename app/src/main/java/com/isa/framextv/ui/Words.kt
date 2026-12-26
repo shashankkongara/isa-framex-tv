@@ -77,8 +77,8 @@ internal class Words(private val context: Context) {
     fun zoom(zoom: ZoomSpec): String {
         if (zoom.isIdentity) return context.getString(R.string.ui_zoom_none)
         // Math.round and not roundToInt: a scale that is not a number must not throw here.
-        val width = Math.round(zoom.sx * 100f)
-        val height = Math.round(zoom.sy * 100f)
+        val width = Math.round(zoom.sx * zoom.size * 100f)
+        val height = Math.round(zoom.sy * zoom.size * 100f)
         return if (width == height) {
             context.getString(R.string.ui_zoom_one, width)
         } else {
@@ -102,7 +102,9 @@ internal class Words(private val context: Context) {
             null -> Unit
         }
         facts.fillPercent?.let { parts += context.getString(R.string.ui_profile_fill, it) }
-        facts.extraPercent?.let { parts += context.getString(R.string.ui_profile_extra, it) }
+        facts.extraPercent?.let {
+            parts += if (it > 0) context.getString(R.string.ui_profile_extra, it) else context.getString(R.string.ui_profile_smaller, -it)
+        }
         when (facts.shift) {
             ProfileFacts.Shift.UP -> parts += context.getString(R.string.ui_profile_up)
             ProfileFacts.Shift.DOWN -> parts += context.getString(R.string.ui_profile_down)

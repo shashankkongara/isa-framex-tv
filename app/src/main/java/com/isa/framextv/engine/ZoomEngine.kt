@@ -56,6 +56,9 @@ interface ZoomEngine {
      */
     val zoomsEverything: Boolean get() = true
 
+    /** True when it can show the film smaller than the screen ([ZoomSpec.size]). */
+    val canShrink: Boolean get() = false
+
     /** The zoom last asked for (identity when none). */
     val current: ZoomSpec
 

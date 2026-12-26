@@ -84,11 +84,11 @@ class CommandTest {
 
     @Test
     fun setCountsItsArguments() {
-        val usage = "usage: SET <crop|oversize|video> <sx> <sy> <cx> <cy> [durationMs]"
+        val usage = "usage: SET <crop|oversize|video> <sx> <sy> <cx> <cy> [durationMs [size]]"
         assertEquals(usage, invalid("SET"))
         assertEquals(usage, invalid("SET crop"))
         assertEquals(usage, invalid("SET crop 1.3 1.3 0.5"))
-        assertEquals(usage, invalid("SET crop 1.3 1.3 0.5 0.5 0 extra"))
+        assertEquals(usage, invalid("SET crop 1.3 1.3 0.5 0.5 0 1 extra"))
     }
 
     @Test
@@ -176,6 +176,17 @@ class CommandTest {
         for (line in lines) {
             val reply = "ERR " + invalid(line)
             assertEquals(reply, Reply.fit(reply))
+        }
+    }
+
+    @Test
+    fun onlyAFilmCanBeMadeSmaller() {
+        assertEquals(
+            Command.Set("video", Projector.Zoom(1f, 1f, 0.5f, 0.5f, 0.9f), 300L),
+            Command.parse("SET video 1 1 0.5 0.5 300 0.9"),
+        )
+        for (bad in listOf("crop 1 1 0.5 0.5 300 0.9", "video 1 1 0.5 0.5 300 0.4", "video 1 1 0.5 0.5 300 1.1", "video 1 1 0.5 0.5 300 NaN")) {
+            assertTrue(bad, Command.parse("SET $bad") is Command.Invalid)
         }
     }
 }

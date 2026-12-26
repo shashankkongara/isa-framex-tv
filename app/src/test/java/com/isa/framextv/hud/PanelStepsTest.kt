@@ -3,6 +3,7 @@ package com.isa.framextv.hud
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.Profile
 import com.isa.framextv.core.Shape
+import com.isa.framextv.core.SizeRange
 import com.isa.framextv.core.ZoomChoice
 import com.isa.framextv.core.ZoomMath
 import com.isa.framextv.core.ZoomPrefs
@@ -13,114 +14,92 @@ import org.junit.Test
 
 class SizeStepsTest {
 
+    /** A 2.39:1 film where a film can be made smaller, and where it cannot; and a film without bars. */
+    private val film = SizeRange(whole = 0.744f, least = 0.5f)
+    private val fixed = SizeRange(whole = 0.744f, least = 0.744f)
+    private val noBars = SizeRange(whole = 1f, least = 0.5f)
+
     @Test
-    fun fromFullFillMoreAddsExtraAndLessTakesFillAway() {
-        val full = ZoomPrefs()
-        assertEquals(ZoomPrefs(fill = 1f, extra = 1.02f), SizeSteps.more(full))
-        assertEquals(ZoomPrefs(fill = 0.9f, extra = 1f), SizeSteps.less(full))
+    fun onePressIsOnePercent() {
+        assertEquals(ZoomPrefs(extra = 1.01f), SizeSteps.more(ZoomPrefs(), film))
+        assertEquals(ZoomPrefs(extra = 0.99f), SizeSteps.less(ZoomPrefs(), film))
+        assertEquals(ZoomPrefs(), SizeSteps.less(ZoomPrefs(extra = 1.01f), film))
+        assertEquals(ZoomPrefs(), SizeSteps.more(ZoomPrefs(extra = 0.99f), noBars))
     }
 
     @Test
-    fun lessTakesExtraOffBeforeFill() {
-        assertEquals(ZoomPrefs(fill = 1f, extra = 1.08f), SizeSteps.less(ZoomPrefs(fill = 1f, extra = 1.1f)))
-        assertEquals(ZoomPrefs(fill = 1f, extra = 1f), SizeSteps.less(ZoomPrefs(fill = 1f, extra = 1.02f)))
-        // Both set at once (not reachable from the panel, but a stored profile may have it).
-        assertEquals(ZoomPrefs(fill = 0.5f, extra = 1.08f), SizeSteps.less(ZoomPrefs(fill = 0.5f, extra = 1.1f)))
+    fun itStopsWhereNothingIsCutOff() {
+        val above = ZoomPrefs(extra = 0.75f)
+        val whole = SizeSteps.less(above, film)
+        assertEquals(0.744f, whole.extra, 0f)
+        assertTrue(SizeSteps.isWhole(whole, film))
+        assertFalse(SizeSteps.isWhole(above, film))
+        assertEquals(0.73f, SizeSteps.less(whole, film).extra, 0f)
+        assertEquals(whole, SizeSteps.more(ZoomPrefs(extra = 0.73f), film))
+        assertEquals(above, SizeSteps.more(whole, film))
+        // A film without bars is whole at 100 %, which goes without saying.
+        assertFalse(SizeSteps.isWhole(ZoomPrefs(), noBars))
     }
 
     @Test
-    fun moreFillsUpBeforeAddingExtra() {
-        assertEquals(ZoomPrefs(fill = 0.6f, extra = 1f), SizeSteps.more(ZoomPrefs(fill = 0.5f)))
-        assertEquals(ZoomPrefs(fill = 1f, extra = 1f), SizeSteps.more(ZoomPrefs(fill = 0.9f)))
-        assertEquals(ZoomPrefs(fill = 0.6f, extra = 1.1f), SizeSteps.more(ZoomPrefs(fill = 0.5f, extra = 1.1f)))
-    }
-
-    @Test
-    fun stopsAtBothEnds() {
-        val least = ZoomPrefs(fill = 0f, extra = 1f)
-        val most = ZoomPrefs(fill = 1f, extra = ZoomPrefs.MAX_EXTRA)
-        assertEquals(least, SizeSteps.less(least))
-        assertEquals(most, SizeSteps.more(most))
-        assertFalse(SizeSteps.canLess(least))
-        assertTrue(SizeSteps.canMore(least))
-        assertTrue(SizeSteps.canLess(most))
-        assertFalse(SizeSteps.canMore(most))
-        assertEquals(ZoomPrefs(fill = 1f, extra = 2f), SizeSteps.more(ZoomPrefs(fill = 1f, extra = 1.98f)))
-        assertEquals(ZoomPrefs(fill = 0f, extra = 1f), SizeSteps.less(ZoomPrefs(fill = 0.1f)))
-    }
-
-    @Test
-    fun aValueBetweenStepsGoesToTheNextStep() {
-        assertEquals(0.9f, SizeSteps.more(ZoomPrefs(fill = 0.85f)).fill, 0f)
-        assertEquals(0.8f, SizeSteps.less(ZoomPrefs(fill = 0.85f)).fill, 0f)
-        assertEquals(1.06f, SizeSteps.more(ZoomPrefs(extra = 1.05f)).extra, 0f)
-        assertEquals(1.04f, SizeSteps.less(ZoomPrefs(extra = 1.05f)).extra, 0f)
-        // A hair off a step counts as on it: one press is one whole step, not a sliver.
-        assertEquals(0.4f, SizeSteps.more(ZoomPrefs(fill = 0.30001f)).fill, 0f)
-        assertEquals(0.2f, SizeSteps.less(ZoomPrefs(fill = 0.30001f)).fill, 0f)
-        assertEquals(0.4f, SizeSteps.more(ZoomPrefs(fill = 0.29999f)).fill, 0f)
-        assertEquals(0.2f, SizeSteps.less(ZoomPrefs(fill = 0.29999f)).fill, 0f)
-    }
-
-    @Test
-    fun aWholeSweepLandsOnCleanValuesEveryStep() {
-        var prefs = ZoomPrefs(fill = 0f, extra = 1f)
-        val seen = ArrayList<Int>()
-        seen.add(SizeSteps.percent(prefs))
-        while (SizeSteps.canMore(prefs)) {
-            prefs = SizeSteps.more(prefs)
-            seen.add(SizeSteps.percent(prefs))
+    fun aWholeSweepMeetsEveryPercentOnce() {
+        for ((range, first) in listOf(film to 50, noBars to 50, fixed to 74)) {
+            var prefs = ZoomPrefs(extra = range.least)
+            val seen = arrayListOf(SizeSteps.percent(prefs, range))
+            assertFalse(SizeSteps.canLess(prefs, range))
+            assertEquals(prefs, SizeSteps.less(prefs, range))
+            while (SizeSteps.canMore(prefs, range)) {
+                prefs = SizeSteps.more(prefs, range)
+                seen.add(SizeSteps.percent(prefs, range))
+            }
+            assertEquals((first..200).toList(), seen)
+            assertEquals(prefs, SizeSteps.more(prefs, range))
+            val back = arrayListOf(SizeSteps.percent(prefs, range))
+            while (SizeSteps.canLess(prefs, range)) {
+                prefs = SizeSteps.less(prefs, range)
+                back.add(SizeSteps.percent(prefs, range))
+            }
+            assertEquals(seen.reversed(), back)
         }
-        // 0 % to 100 % in tens, then 102 % to 200 % in twos.
-        assertEquals((0..100 step 10).toList() + (102..200 step 2).toList(), seen)
-        assertEquals(ZoomPrefs(fill = 1f, extra = 2f), prefs)
-
-        val back = ArrayList<Int>()
-        back.add(SizeSteps.percent(prefs))
-        while (SizeSteps.canLess(prefs)) {
-            prefs = SizeSteps.less(prefs)
-            back.add(SizeSteps.percent(prefs))
-        }
-        assertEquals(seen.reversed(), back)
-        assertEquals(ZoomPrefs(fill = 0f, extra = 1f), prefs)
     }
 
     @Test
-    fun onlyTheSizeChanges() {
-        val prefs = ZoomPrefs(Shape.BALANCED, 0.5f, 1f, -0.3f, true)
-        assertEquals(prefs.copy(fill = 0.6f), SizeSteps.more(prefs))
-        assertEquals(prefs.copy(fill = 0.4f), SizeSteps.less(prefs))
+    fun aFilledShareFromAnOlderVersionGoesOnFromWhereItIs() {
+        val old = ZoomPrefs(Shape.CROP, fill = 0.5f, shiftY = -0.3f, keepSubtitles = true)
+        assertEquals(87, SizeSteps.percent(old, film))
+        assertEquals(old.copy(fill = 1f, extra = 0.88f), SizeSteps.more(old, film))
+        assertEquals(old.copy(fill = 1f, extra = 0.87f), SizeSteps.less(old, film))
+        assertTrue(SizeSteps.isWhole(ZoomPrefs(fill = 0f), film))
+    }
+
+    @Test
+    fun aStoredSizeThatCannotBeShownCountsAsTheSmallest() {
+        val small = ZoomPrefs(extra = 0.6f)
+        assertEquals(74, SizeSteps.percent(small, fixed))
+        assertFalse(SizeSteps.canLess(small, fixed))
+        assertEquals(small, SizeSteps.less(small, fixed))
+        assertEquals(0.75f, SizeSteps.more(small, fixed).extra, 0f)
     }
 
     @Test
     fun nonsenseIsMadeSafeFirst() {
-        assertEquals(ZoomPrefs(fill = 1f, extra = 1.02f), SizeSteps.more(ZoomPrefs(fill = Float.NaN, extra = Float.NaN)))
-        assertEquals(ZoomPrefs(fill = 1f, extra = 1.98f), SizeSteps.less(ZoomPrefs(fill = 7f, extra = 9f)))
-        assertEquals(ZoomPrefs(fill = 0.1f, extra = 1f), SizeSteps.more(ZoomPrefs(fill = -3f, extra = 0.2f)))
+        assertEquals(ZoomPrefs(extra = 1.01f), SizeSteps.more(ZoomPrefs(fill = Float.NaN, extra = Float.NaN), film))
+        assertEquals(ZoomPrefs(extra = 1.99f), SizeSteps.less(ZoomPrefs(fill = 7f, extra = 9f), film))
     }
 
     @Test
-    fun percentIsOfFullFill() {
-        assertEquals(100, SizeSteps.percent(ZoomPrefs()))
-        assertEquals(50, SizeSteps.percent(ZoomPrefs(fill = 0.5f)))
-        assertEquals(0, SizeSteps.percent(ZoomPrefs(fill = 0f)))
-        assertEquals(110, SizeSteps.percent(ZoomPrefs(extra = 1.1f)))
-        assertEquals(200, SizeSteps.percent(ZoomPrefs(extra = 2f)))
-        // With both set, "more" must still read as more and "less" as less.
-        val both = ZoomPrefs(fill = 0.5f, extra = 1.1f)
-        assertTrue(SizeSteps.percent(SizeSteps.more(both)) > SizeSteps.percent(both))
-        assertTrue(SizeSteps.percent(SizeSteps.less(both)) < SizeSteps.percent(both))
-    }
-
-    @Test
-    fun biggerSizeNeverMeansASmallerPicture() {
-        var prefs = ZoomPrefs(fill = 0f, extra = 1f)
-        var scale = ZoomMath.zoomFor(SCOPE, prefs, uniformOnly = false).sx
-        while (SizeSteps.canMore(prefs)) {
-            prefs = SizeSteps.more(prefs)
-            val next = ZoomMath.zoomFor(SCOPE, prefs, uniformOnly = false).sx
-            assertTrue("zoom went from $scale to $next at ${SizeSteps.percent(prefs)} %", next >= scale)
+    fun everyStepIsBiggerOnTheScreen() {
+        val range = ZoomMath.sizesFor(ZoomChoice.Auto, ZoomPrefs(), SCOPE, FRAME, uniformOnly = false, canShrink = true)
+        var prefs = ZoomPrefs(extra = 0.5f)
+        var scale = 0f
+        while (true) {
+            val zoom = ZoomMath.zoomFor(SCOPE, prefs, uniformOnly = false, canShrink = true)
+            val next = zoom.sx * zoom.size
+            assertTrue("from $scale to $next at ${SizeSteps.percent(prefs, range)} %", next > scale)
+            if (SizeSteps.isWhole(prefs, range)) assertTrue("the film as it came", zoom.isIdentity)
             scale = next
+            if (!SizeSteps.canMore(prefs, range)) break
+            prefs = SizeSteps.more(prefs, range)
         }
     }
 }

@@ -50,10 +50,15 @@ internal object DevicePanel : Panel {
  */
 internal class Projector(private val panel: Panel = DevicePanel) {
 
-    /** A zoom: scale on each axis (>= 1) and the point of the picture (0..1) that sits in the middle. */
-    data class Zoom(val sx: Float, val sy: Float, val cx: Float, val cy: Float) {
+    /**
+     * A zoom: scale on each axis (>= 1) and the point of the picture (0..1) that sits in the middle.
+     * [size] (<= 1) is the share of the screen that it is shown on, in the middle. Only the video chip
+     * can do that; the display takes no other than 1.
+     */
+    data class Zoom(val sx: Float, val sy: Float, val cx: Float, val cy: Float, val size: Float = 1f) {
         /** True when this zoom changes nothing worth sending to the display. */
-        val isIdentity: Boolean get() = abs(sx - 1f) < 0.0005f && abs(sy - 1f) < 0.0005f
+        val isIdentity: Boolean
+            get() = abs(sx - 1f) < 0.0005f && abs(sy - 1f) < 0.0005f && abs(size - 1f) < 0.0005f
 
         companion object {
             /** No zoom. */
@@ -106,6 +111,7 @@ internal class Projector(private val panel: Panel = DevicePanel) {
         if (newMode != Protocol.MODE_CROP && newMode != Protocol.MODE_OVERSIZE) return "unknown mode $newMode"
         if (!(zoom.sx >= 1f && zoom.sy >= 1f && zoom.sx <= MAX_SCALE && zoom.sy <= MAX_SCALE)) return "scale out of range"
         if (!(zoom.cx in 0f..1f && zoom.cy in 0f..1f)) return "centre out of range"
+        if (zoom.size != 1f) return "only a film can be made smaller"
         if (token() == null) return "no display token: ${DisplayHack.lastError}"
         val from: Zoom
         val myGeneration: Int
@@ -263,6 +269,9 @@ internal class Projector(private val panel: Panel = DevicePanel) {
     companion object {
         /** The largest scale on either axis. */
         const val MAX_SCALE = 4f
+
+        /** The smallest share of the screen a film may be shown on. */
+        const val MIN_SIZE = 0.5f
         private const val FRAME_MS = 16L
 
         /** Long enough for a change of resolution to be over, short enough that a wrong picture is soon put right. */

@@ -20,7 +20,7 @@ internal data class ProfileFacts(
     val shape: Shape?,
     /** How far towards a full screen the zoom goes, in percent. Null when it goes all the way. */
     val fillPercent: Int?,
-    /** Extra zoom on top, in percent. Null when there is none. */
+    /** Extra zoom on top, in percent; below 0 when the picture is made smaller. Null when there is none. */
     val extraPercent: Int?,
     val shift: Shift,
     /** Room is kept under the picture for subtitles. */
@@ -59,7 +59,7 @@ internal data class ProfileFacts(
                 aspect = (choice as? ZoomChoice.Aspect)?.let { Presets.label(it.aspect) },
                 shape = prefs.shape,
                 fillPercent = fill.takeIf { it < 100 },
-                extraPercent = extra.takeIf { it > 0 },
+                extraPercent = extra.takeIf { it != 0 },
                 shift = when {
                     prefs.shiftY < -SHIFT_WORTH_SAYING -> Shift.UP
                     prefs.shiftY > SHIFT_WORTH_SAYING -> Shift.DOWN

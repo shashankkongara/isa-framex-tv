@@ -49,7 +49,7 @@ class ProfileTest {
     @Test
     fun encodeWritesPreferencesWithinTheirLimits() {
         assertEquals("v1;auto;crop;1.0;2.0;-1.0;0", Profile(prefs = ZoomPrefs(fill = 3f, extra = 9f, shiftY = -4f)).encode())
-        assertEquals("v1;auto;crop;0.0;1.0;1.0;1", Profile(prefs = ZoomPrefs(fill = -1f, extra = 0.2f, shiftY = 7f, keepSubtitles = true)).encode())
+        assertEquals("v1;auto;crop;0.0;0.5;1.0;1", Profile(prefs = ZoomPrefs(fill = -1f, extra = 0.2f, shiftY = 7f, keepSubtitles = true)).encode())
         assertEquals("v1;auto;crop;1.0;1.0;0.0;0", Profile(prefs = ZoomPrefs(fill = Float.NaN, extra = Float.NaN, shiftY = Float.NaN)).encode())
     }
 
@@ -78,7 +78,7 @@ class ProfileTest {
     @Test
     fun aProfileOutsideTheLimitsComesBackInsideThem() {
         val wild = Profile(ZoomChoice.Auto, ZoomPrefs(Shape.BALANCED, fill = 4f, extra = 0f, shiftY = -9f, keepSubtitles = true))
-        assertEquals(Profile(ZoomChoice.Auto, ZoomPrefs(Shape.BALANCED, 1f, 1f, -1f, true)), Profile.decode(wild.encode()))
+        assertEquals(Profile(ZoomChoice.Auto, ZoomPrefs(Shape.BALANCED, 1f, ZoomPrefs.MIN_EXTRA, -1f, true)), Profile.decode(wild.encode()))
     }
 
     @Test
@@ -151,8 +151,8 @@ class ProfileTest {
     @Test
     fun decodeBringsPreferencesWithinTheirLimits() {
         assertEquals(
-            Profile(ZoomChoice.Off, ZoomPrefs(Shape.STRETCH, fill = 1f, extra = 1f, shiftY = -1f)),
-            Profile.decode("v1;off;stretch;7;0.5;-3;0"),
+            Profile(ZoomChoice.Off, ZoomPrefs(Shape.STRETCH, fill = 1f, extra = ZoomPrefs.MIN_EXTRA, shiftY = -1f)),
+            Profile.decode("v1;off;stretch;7;0.3;-3;0"),
         )
         assertEquals(
             Profile(ZoomChoice.Auto, ZoomPrefs(fill = 0f, extra = ZoomPrefs.MAX_EXTRA, shiftY = 1f)),
@@ -195,7 +195,7 @@ class ProfileTest {
     @Test
     fun normalizedHoldsPreferencesWithinTheirLimits() {
         assertEquals(
-            ZoomPrefs(Shape.STRETCH, 0f, 1f, 1f, true),
+            ZoomPrefs(Shape.STRETCH, 0f, ZoomPrefs.MIN_EXTRA, 1f, true),
             ZoomPrefs(Shape.STRETCH, fill = -1f, extra = 0.2f, shiftY = 5f, keepSubtitles = true).normalized(),
         )
         assertEquals(

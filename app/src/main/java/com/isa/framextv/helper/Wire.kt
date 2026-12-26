@@ -153,7 +153,7 @@ internal sealed class Command {
     data class Invalid(val reason: String) : Command()
 
     companion object {
-        private const val SET_USAGE = "usage: SET <crop|oversize|video> <sx> <sy> <cx> <cy> [durationMs]"
+        private const val SET_USAGE = "usage: SET <crop|oversize|video> <sx> <sy> <cx> <cy> [durationMs [size]]"
         private val MODES = setOf(Protocol.MODE_CROP, Protocol.MODE_OVERSIZE, Protocol.MODE_VIDEO)
 
         /**
@@ -199,7 +199,7 @@ internal sealed class Command {
         }
 
         private fun set(args: List<String>): Command {
-            if (args.size !in 5..6) return Invalid(SET_USAGE)
+            if (args.size !in 5..7) return Invalid(SET_USAGE)
             val mode = args[0]
             if (mode !in MODES) return Invalid("unknown mode")
             val numbers = args.subList(1, 5).map { number(it) ?: return Invalid("bad number") }
@@ -207,8 +207,10 @@ internal sealed class Command {
             val sy = scale(numbers[1]) ?: return Invalid("scale out of range")
             val cx = fraction(numbers[2]) ?: return Invalid("centre out of range")
             val cy = fraction(numbers[3]) ?: return Invalid("centre out of range")
-            val duration = if (args.size == 6) duration(args[5]) ?: return Invalid("bad duration") else 0L
-            return Set(mode, Projector.Zoom(sx, sy, cx, cy), duration)
+            val duration = if (args.size >= 6) duration(args[5]) ?: return Invalid("bad duration") else 0L
+            val size = if (args.size == 7) size(args[6]) ?: return Invalid("size out of range") else 1f
+            if (size != 1f && mode != Protocol.MODE_VIDEO) return Invalid("only a film can be made smaller")
+            return Set(mode, Projector.Zoom(sx, sy, cx, cy, size), duration)
         }
 
         private fun spots(args: List<String>): Command {
@@ -267,6 +269,10 @@ internal sealed class Command {
 
         private fun scale(value: Float): Float? =
             if (value < 1f - FUZZ || value > Projector.MAX_SCALE + FUZZ) null else value.coerceIn(1f, Projector.MAX_SCALE)
+
+        /** The share of the screen a film is shown on: from [Projector.MIN_SIZE] to all of it. */
+        private fun size(text: String): Float? =
+            number(text)?.takeIf { it >= Projector.MIN_SIZE - FUZZ && it <= 1f + FUZZ }?.coerceIn(Projector.MIN_SIZE, 1f)
 
         private fun fraction(value: Float): Float? =
             if (value < -FUZZ || value > 1f + FUZZ) null else value.coerceIn(0f, 1f)
