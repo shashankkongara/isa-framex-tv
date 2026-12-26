@@ -550,7 +550,11 @@ Found and measured on 25 December 2026, with one film in Netflix and one in Disn
 - **Price (log):** Game switches off motion smoothing, noise reduction, gradient smoothing, Dark Detail and Precision Detail.
 - Calls of `IHisVideoApi`: 36 `setPictureMode`, 37 `getPictureMode`. In Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game. The mode is
   kept per kind of signal, so ordinary films keep theirs. The app does not touch it.
-- Not tried: whether Game stays after the projector is restarted, HDR10 and HDR10+ films, Dolby Vision switched off.
+- **Game does not survive a restart** (measured once): after it the mode was Bright again, and the mode for ordinary films had changed too.
+- Game starts with the laser at 7 of 10, Bright at 10. Calls 10 and 11 set and read it for the mode in use (measured).
+- Screen size: calls 512 and 513. Screen type: 515 and 516 (2 "Hisense Daylight screen", gain 1.2; 0 "Cinema screen", gain 0.5; needs a restart).
+  Both go into the brightness calculation for Dolby Vision (log). The menu's size list is 80 to 130, so 2 is 100 and 4 is 120.
+- Not tried: HDR10 and HDR10+ films, Dolby Vision switched off.
 
 ## Open questions
 
