@@ -574,7 +574,10 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
   film has played and the remote has rested for 5 s and the zoom has stood still for 2 s; at most one order in 10 s and ten in 10 minutes. Off
   with "No shade in Dolby Vision films" in the zoom settings. The calls are in `helper/FastPath.kt`.
 - **Second way, not used:** Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+
-  sent 4K HDR10+ and Netflix 4K HDR10, and no shade was seen.
+  sent 4K HDR10+ and Netflix 4K HDR10, and no shade was seen. Measured again on 25 December 2026: one start in each app,
+  Disney+ sharpening twice, and in Netflix four mode changes with the menu open. Only the projector's own dark start was there, and the region stayed.
+- **The path's own dark moment cannot be avoided in Dolby Vision (tried):** each new film layer starts as `MODE_MEMC`, also when the path was left
+  on after the film before it, and also with motion smoothing off (53).
 - Tried without success: motion smoothing off (53), `setAutoLowLatencyMode`, the look alone through IPq 92 (sent in the wrong form). Read, and ruled out:
   cropping in the output stage with `IDispLink.setWinToRender`; the crop it prints never reaches the chip.
 - Do not ask `Look.ZOOMED` whether a film is enlarged by the video chip: the screen looks CLEAN then.
