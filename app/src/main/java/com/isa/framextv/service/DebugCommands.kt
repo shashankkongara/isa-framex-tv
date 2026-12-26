@@ -36,6 +36,8 @@ import java.util.concurrent.Executor
  * - layers: the front app's layers, to the log and to layers.txt
  * - helper --es line "<request>": a raw request to the helper; the reply goes to the log
  * - align [--ez practice true]: open the alignment screen; with practice, no projector is moved (see [FrameXService])
+ * - kind [--es value dolby|hdr10|sdr] [--ez menu true|false]: choose the kind of picture; with menu, show the
+ *   box as if the projector's picture menu were open (see [FrameXService])
  * - shot [--es name <file name>]: save a screenshot as PNG
  *
  * Files go to the app's external files folder. Called on the main thread; file work is done on

@@ -17,6 +17,7 @@ import android.view.accessibility.AccessibilityEvent
 import com.isa.framextv.adb.AdbStarter
 import com.isa.framextv.align.AlignSession
 import com.isa.framextv.boot.ServiceKeeper
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.data.ProfileStore
 import com.isa.framextv.data.Settings
 import com.isa.framextv.engine.EngineManager
@@ -51,6 +52,7 @@ class FrameXService : AccessibilityService() {
         val controller: ZoomController,
         val router: KeyRouter,
         val debug: DebugCommands,
+        val kinds: KindKeeper,
         val worker: ExecutorService,
     )
 
@@ -97,6 +99,7 @@ class FrameXService : AccessibilityService() {
                 lookAfterHelperIn(HELPER_GRACE_MS)
             }
             parts?.controller?.linkChanged()
+            parts?.kinds?.linkChanged()
         }
     }
 
@@ -105,6 +108,7 @@ class FrameXService : AccessibilityService() {
         guarded("settings") {
             parts?.router?.reload()
             parts?.controller?.settingsChanged()
+            parts?.kinds?.settingsChanged()
         }
     }
 
@@ -156,6 +160,11 @@ class FrameXService : AccessibilityService() {
                         aligning.onKey(KeyEvent(KeyEvent.ACTION_DOWN, code))
                         aligning.onKey(KeyEvent(KeyEvent.ACTION_UP, code))
                     }
+                    "kind" -> parts?.kinds?.let { kinds ->
+                        if (intent.hasExtra("menu")) kinds.pretendMenu(intent.getBooleanExtra("menu", false))
+                        PictureKind.of(intent.getStringExtra("value"))?.let { Settings.get(context).pictureKind = it }
+                        Log.i(TAG, kinds.describe())
+                    }
                     else -> parts?.debug?.run(intent)
                 }
             }
@@ -176,7 +185,10 @@ class FrameXService : AccessibilityService() {
             when (event?.eventType) {
                 AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
                 AccessibilityEvent.TYPE_WINDOWS_CHANGED,
-                -> parts?.controller?.windowChanged()
+                -> {
+                    parts?.controller?.windowChanged()
+                    parts?.kinds?.windowsChanged()
+                }
             }
         }
     }
@@ -189,6 +201,7 @@ class FrameXService : AccessibilityService() {
             guarded("align key") { taken = aligning.onKey(event) }
             return taken
         }
+        if (parts?.kinds?.onKey(event) == true) return true
         return parts?.router?.onKeyEvent(event) ?: false
     }
 
@@ -196,7 +209,10 @@ class FrameXService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         guarded("unbind") { takeDown() }
-        guarded("remember off") { ServiceKeeper.serviceStopped(this) }
+        guarded("remember off") {
+            ServiceKeeper.serviceStopped(this)
+            if (!ServiceKeeper.isWanted(this)) KindKeeper.giveBack(this)
+        }
         return super.onUnbind(intent)
     }
 
@@ -228,14 +244,17 @@ class FrameXService : AccessibilityService() {
                 Log.i(TAG, "dropped background work after stopping")
             }
         }
+        val kinds = KindKeeper(this, settings, controller)
         val debug = DebugCommands(this, controller, router, settings, probe, lenient)
-        parts = Parts(settings, engines, sensor, sampler, controller, router, debug, worker)
+        parts = Parts(settings, engines, sensor, sampler, controller, router, debug, kinds, worker)
         setupAsked = false
 
         // One part failing to start must not keep the others, or the receivers below, from starting.
         guarded("engine start") { engines.start() }
         guarded("sensor start") { sensor.start() }
         guarded("controller start") { controller.start() }
+
+        guarded("picture type start") { kinds.start() }
 
         FrameXStatus.handle = handle
         FrameXStatus.update { it.copy(serviceOn = true) }
@@ -286,6 +305,7 @@ class FrameXService : AccessibilityService() {
         p.settings.removeListener(settingsListener)
         HelperClient.get(this).removeListener(linkListener)
         p.router.stop()
+        guarded("picture type stop") { p.kinds.stop() }
         guarded("controller stop") { p.controller.stop() }
         guarded("engine stop") { p.engines.stop() }
         guarded("sensor stop") { p.sensor.stop() }

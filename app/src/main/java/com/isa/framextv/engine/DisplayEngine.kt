@@ -5,6 +5,7 @@ import android.util.Log
 import com.isa.framextv.R
 import com.isa.framextv.core.FilmPicture
 import com.isa.framextv.core.Hdr
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.Spot
 import com.isa.framextv.core.ZoomSpec
 import com.isa.framextv.helper.Protocol
@@ -87,6 +88,10 @@ internal object HelperCommands {
 
     /** Has the helper turn that path on by itself whenever a Dolby Vision film begins, or no longer. */
     fun watchPath(on: Boolean): String = if (on) "PATH WATCH 1" else "PATH WATCH 0"
+
+    /** Has the apps asked for [kind], and ends [restart], a video app, so that it notices at once. */
+    fun kind(kind: PictureKind, restart: String? = null): String =
+        "KIND ${kind.key.uppercase()}" + if (restart != null) " $restart" else ""
 
     /** Asks to be told as soon as a Dolby Vision film begins to open, or has opened: when that is other than [known]. */
     fun openingNews(known: Boolean): String = if (known) "PATH NEWS 1" else "PATH NEWS 0"

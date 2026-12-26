@@ -524,6 +524,14 @@ class ZoomController(
     /** The app in front, or null. */
     val frontPackage: String? get() = front.pkg
 
+    /** No film and no video app is on screen, nor waiting under a system page: the home screen or a settings page is. */
+    val isAtRest: Boolean get() = running && front.pkg != null && offLimits(front.pkg) && !away.isOn && !watch.playing
+
+    /** The zoom that anything drawn over the screen is under. */
+    val screenZoom: ZoomSpec get() = engines.screenZoom
+
+    fun nameOf(pkg: String): String = appName(pkg)
+
     /** Everything the controller knows and why it decided what it did, one fact per line. */
     fun describe(): String {
         val now = SystemClock.uptimeMillis()

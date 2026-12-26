@@ -47,6 +47,9 @@ internal object ServiceKeeper {
         }
     }
 
+    /** False once the viewer has switched the zoom service off. */
+    fun isWanted(context: Context): Boolean = Settings.get(context).flag(WANTED) != false
+
     /** Switches the zoom service back on if it is wanted, missing from the list, and the app may do so. */
     fun bringBack(context: Context) {
         try {
