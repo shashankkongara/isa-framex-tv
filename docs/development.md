@@ -215,7 +215,7 @@ tools/dev/round.sh -i emulator-5580 all emulator-5582 all     # -i installs the 
 Use it on emulators only. On a real device it takes over the screen, kills the helper on purpose and
 goes to standby.
 
-Three details that cost time once:
+Four details that cost time once:
 
 - **`adb shell input keyevent` does not reach the app's button handling.** Android lets injected keys
   pass by the filter that accessibility services use. `emu.py` therefore plugs in a virtual remote
@@ -223,6 +223,10 @@ Three details that cost time once:
 - **Screenshots differ.** With the crop method on Android TV 12 a screenshot shows the zoomed picture;
   on Android 17 it shows the whole one. The app learns this by itself (`ShotCalibrator`), so test
   both.
+- **A new Android 17 emulator shows a message, "Viewing full screen", over the first film** until its "Got it"
+  button is pressed. It hides the film from the screenshots and takes the first Back: 11 checks failed in `pixels`,
+  `shapes`, `secure`, `opens` and `keys`, with old and new versions alike. Start the test film once and press it:
+  `adb shell input tap 1342 380`.
 - **The Android TV 12 emulator forgets allowed ADB keys at every start.** So it cannot show that the
   app starts its helper by itself after a restart. Android 17 can.
 
