@@ -73,6 +73,9 @@ internal class Daemon(private val usualPort: Int) {
     private val meter = SpotMeter()
     private val path = FastPath(ask = HisenseChip::ask)
     private val signal = PatientSignal(SignalReader(path::isOn, HisenseChip::read))
+
+    /** A Dolby Vision film is opening, see [EarlyPath]. */
+    private val opening = Bulletin()
     private val early = EarlyPath(
         stream = path::stream,
         isFast = path::isOn,
@@ -81,6 +84,7 @@ internal class Daemon(private val usualPort: Int) {
         prepare = path::prepare,
         release = path::release,
         brim = zoomer::brimFilm,
+        opening = opening::set,
         nowMs = SystemClock::uptimeMillis,
     )
     private val corners = CornerDesk { SystemClock.uptimeMillis() - lastHeard < Protocol.WATCHDOG_MS }
@@ -274,6 +278,7 @@ internal class Daemon(private val usualPort: Int) {
             "OK film=${if (runs) 1 else 0} lost=${zoomer.filmLosses}" + if (runs) FilmFacts.write(signal.picture()) else ""
         }
         is Command.Spots -> meter.measure(command.spots).joinToString(" ", prefix = "OK ")
+        is Command.PathNews -> "OK opening=${if (opening.await(command.known, NEWS_MS)) 1 else 0}"
         is Command.PathWatch -> {
             early.watching = command.on
             "OK"
@@ -441,7 +446,10 @@ internal class Daemon(private val usualPort: Int) {
 
     private companion object {
         const val MAX_STRANGERS = 3
-        const val MAX_TRUSTED = 3
+        const val MAX_TRUSTED = 4
+
+        /** The longest a question for news waits. Below the time after which the app gives up on an answer. */
+        const val NEWS_MS = 8_000L
         const val HELLO_TIMEOUT_MS = 5_000
         const val ANNOUNCE_GAP_MS = 2_000L
         const val ANNOUNCE_LOG_CHARS = 160

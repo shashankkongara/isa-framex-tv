@@ -83,6 +83,16 @@ internal object HelperCommands {
     /** Has the helper turn that path on by itself whenever a Dolby Vision film begins, or no longer. */
     fun watchPath(on: Boolean): String = if (on) "PATH WATCH 1" else "PATH WATCH 0"
 
+    /** Asks to be told as soon as a Dolby Vision film begins to open, or has opened: when that is other than [known]. */
+    fun openingNews(known: Boolean): String = if (known) "PATH NEWS 1" else "PATH NEWS 0"
+
+    /** Whether such a film is opening, or null when [reply] does not say. */
+    fun isOpening(reply: String?): Boolean? = when (HelperWire.details(reply)) {
+        "opening=1" -> true
+        "opening=0" -> false
+        else -> null
+    }
+
     /** What the helper says about the film in the video chip. */
     data class Film(
         /** A film runs through it. */

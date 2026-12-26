@@ -34,6 +34,9 @@ internal object HelperWire {
     /** True for the commands that may take seconds inside the helper. */
     fun isTask(line: String): Boolean = verb(line) in TASKS
 
+    /** True for the question whose answer waits for something to happen. It has a connection to itself. */
+    fun isNews(line: String): Boolean = line.startsWith("PATH NEWS")
+
     /** How long to wait for the answer to [line]. */
     fun replyTimeoutMs(line: String): Long = if (isTask(line)) TASK_REPLY_MS else ZOOM_REPLY_MS
 

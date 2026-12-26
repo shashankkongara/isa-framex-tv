@@ -63,10 +63,10 @@ class HelperAnnounceReceiver : BroadcastReceiver() {
 /**
  * The app's connection to its helper process.
  *
- * Two connections are kept. Zoom commands (and everything else that is answered at once) share
+ * Three connections are kept. Zoom commands (and everything else that is answered at once) share
  * one, so they reach the helper in the order they were sent. Shell tasks and key presses, which
  * can take seconds inside the helper, use a second one, so a slow task never holds up a zoom or
- * the heartbeat that keeps a zoom alive.
+ * the heartbeat that keeps a zoom alive. The third waits for news of a film that opens.
  *
  * [isConnected] and [displayInfo] tell about the first of the two. They only change on the main
  * thread, in the same step in which the listeners are told, so code on the main thread never sees
@@ -100,6 +100,12 @@ class HelperClient private constructor(private val app: Context) {
 
     private val taskLane = HelperChannel(
         name = "framex-helper-tasks",
+        primary = false,
+        address = ::address,
+    )
+
+    private val newsLane = HelperChannel(
+        name = "framex-helper-news",
         primary = false,
         address = ::address,
     )
@@ -160,7 +166,11 @@ class HelperClient private constructor(private val app: Context) {
             deliver(onReply, "ERR $problem")
             return
         }
-        val lane = if (HelperWire.isTask(line)) taskLane else zoomLane
+        val lane = when {
+            HelperWire.isNews(line) -> newsLane
+            HelperWire.isTask(line) -> taskLane
+            else -> zoomLane
+        }
         lane.request(line, HelperWire.replyTimeoutMs(line)) { reply -> deliver(onReply, reply) }
     }
 

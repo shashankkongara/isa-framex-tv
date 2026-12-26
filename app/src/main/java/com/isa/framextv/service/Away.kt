@@ -37,6 +37,9 @@ internal class Away {
     private var since = 0L
     private var backAt: Long? = null
 
+    /** Since when something runs that the app's media session does not call its film. */
+    private var strangeSince: Long? = null
+
     val isOn: Boolean get() = pkg != null
 
     /** The viewer is back in the app, and the film is waited for. */
@@ -74,10 +77,17 @@ internal class Away {
      * What the helper says about the chip: whether a film [runs] in it, and its [picture] when known.
      * [session] is what the app's media session says now: null when there is none, else whether the
      * film is loaded in it, playing or paused. An app that had one and has none now shows its menu
-     * again, and what runs there is a trailer. Only means something once the viewer [isBack].
+     * again, and what runs there is a trailer: that gets [STRANGE_MS], for a session that is late. Only means something once the viewer [isBack].
      */
-    fun onFilm(runs: Boolean, picture: FilmPicture?, session: Boolean?): Verdict {
-        if (!isBack || !runs || picture == null || (saidPlaying && session != true)) return Verdict.STAY
+    fun onFilm(runs: Boolean, picture: FilmPicture?, session: Boolean?, nowMs: Long): Verdict {
+        if (!isBack || !runs || picture == null) {
+            strangeSince = null
+            return Verdict.STAY
+        }
+        if (saidPlaying && session != true) {
+            val began = strangeSince ?: nowMs.also { strangeSince = it }
+            return if (nowMs - began >= STRANGE_MS) end(Verdict.LEFT) else Verdict.STAY
+        }
         return end(if (isSame(picture)) Verdict.SAME_FILM else Verdict.LEFT)
     }
 
@@ -95,6 +105,7 @@ internal class Away {
         pkg = null
         film = null
         backAt = null
+        strangeSince = null
     }
 
     /**
@@ -116,6 +127,9 @@ internal class Away {
     companion object {
         /** So soon after the return a film has to run again. */
         const val FILM_WITHIN_MS = 20_000L
+
+        /** So long a film may run before the app's media session says so. */
+        const val STRANGE_MS = 1_500L
 
         /** Nobody changes a setting for longer. */
         const val LONGEST_MS = 600_000L

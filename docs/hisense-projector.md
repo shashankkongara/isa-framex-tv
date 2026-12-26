@@ -558,6 +558,12 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
   enlarged ("Crop status change in game mode"). So the helper (`EarlyPath`) takes the hold when a video app comes to the front, and in the first moments of
   a Dolby Vision film takes a hair of 0.2 % off the left and right (`FilmRegion.BRIM`), so that the film counts as enlarged from the start, and
   switches the path. Measured in both apps: a last dark moment ends 2 to 2.3 s after the first picture, and none comes later.
+  That one cannot be avoided: the projector takes the path only once the film's first picture is there. So the app draws a black curtain
+  (`hud/Curtain.kt`) from the stream's first sight until 0.7 s after the path is on, and the picture appears once. Measured in six starts: it
+  closed 0.03 to 0.13 s before the picture in five, and 0.06 s after it in one, before the helper looked every 60 ms while it waits for a film.
+- **The picture menu over a film** (`PictureActivity`) leaves the film running, and the region too. The full settings page ends Disney+'s stream.
+  `service/Away.kt` leaves the zoom alone meanwhile. Measured in both apps: two mode changes through the open menu, no change of the
+  region and no dark moment. (The mode itself was set by call 36 with the menu open, not by pressing its buttons.)
 - **The end:** 1.5 s after the film has ended the hold is given back, which also ends the path, and it is taken anew for the next film. Leaving the app gives it
   back for good. A mark file lets the next helper do it, should this one be killed. An ordinary film after it ran on the usual path (measured).
 - A hair at the top and bottom as well moved the lower bar by half a percent, and the bars were no longer found.

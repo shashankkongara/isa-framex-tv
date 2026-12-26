@@ -16,6 +16,9 @@ class EarlyPathTest {
     /** How often the projector takes the path away again at the start. */
     private var takesBack = 0
     private var broken = false
+
+    /** What the app was told about the film opening. */
+    private val curtain = ArrayList<Boolean>()
     private var stuck = false
     private var prepared = 0
     private var held = false
@@ -39,6 +42,7 @@ class EarlyPathTest {
             held = false
         },
         brim = { on -> (if (on) "hair" else "whole").let { if (done.lastOrNull() != it && !(on && "hair" in done)) done += it } },
+        opening = { curtain += it },
         nowMs = { now },
     )
     private val asked get() = done.count { it == "path" }
@@ -88,6 +92,50 @@ class EarlyPathTest {
             assertEquals(true, fast)
         }
         assertEquals(3, asked)
+    }
+
+    @Test
+    fun aFilmIsLookedOutForCloselyOnlyInVideoApps() {
+        assertEquals(EarlyPath.PACE_MS, early.paceMs())
+        early.watching = true
+        assertEquals(EarlyPath.OPENING_PACE_MS, early.paceMs())
+        looks(400)
+        begin(1)
+        looks(EarlyPath.OPENING_MS + 1_000)
+        assertEquals("it runs", EarlyPath.PACE_MS, early.paceMs())
+    }
+
+    @Test
+    fun theCurtainCoversTheSwitchAndNoMore() {
+        early.watching = true
+        looks(400)
+        begin(1)
+        looks(200)
+        assertEquals("from the first look", listOf(true), curtain)
+        looks(EarlyPath.DARK_MS + 400)
+        assertEquals(listOf(true, false), curtain)
+        // A sharper picture of a film that keeps the path needs none.
+        stream = 4
+        looks(5_000)
+        assertEquals(2, curtain.size)
+    }
+
+    @Test
+    fun theCurtainOpensAlsoWhenThePathIsNotToBeHadOrTheFilmEnds() {
+        early.watching = true
+        looks(400)
+        begin(4)
+        takesBack = 1_000
+        looks(EarlyPath.VEIL_MS + 400)
+        assertEquals(listOf(true, false), curtain)
+        stream = null
+        looks(3_000)
+        takesBack = 1_000
+        begin(4)
+        looks(200)
+        stream = null
+        looks(400)
+        assertEquals(listOf(true, false, true, false), curtain)
     }
 
     @Test
@@ -224,5 +272,19 @@ class EarlyPathTest {
     fun theWordsOfTheProtocol() {
         assertEquals(Command.PathWatch(true), Command.parse(HelperCommands.watchPath(true)))
         assertEquals(Command.PathWatch(false), Command.parse(HelperCommands.watchPath(false)))
+        assertEquals(Command.PathNews(true), Command.parse(HelperCommands.openingNews(true)))
+        assertEquals(Command.PathNews(false), Command.parse(HelperCommands.openingNews(false)))
+        assertEquals(true, HelperCommands.isOpening("OK opening=1"))
+        assertEquals(false, HelperCommands.isOpening("OK opening=0"))
+        assertEquals(null, HelperCommands.isOpening("ERR unknown command"))
+    }
+
+    @Test
+    fun newsIsToldAtOnceAndNotForNothing() {
+        val news = Bulletin()
+        assertEquals("nothing happens", false, news.await(known = false, limitMs = 30))
+        kotlin.concurrent.thread { Thread.sleep(50); news.set(true) }
+        assertEquals(true, news.await(known = false, limitMs = 5_000))
+        assertEquals("already other than known", true, news.await(known = false, limitMs = 5_000))
     }
 }

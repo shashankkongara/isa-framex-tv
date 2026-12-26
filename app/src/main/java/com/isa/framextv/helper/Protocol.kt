@@ -23,6 +23,8 @@ package com.isa.framextv.helper
  *                                            film runs. On the usual one a shade stays where the bars were)
  *   client: PATH WATCH <0|1>         server: OK            (1: turn it on by itself in the first moments of each such film. 0, or the end
  *                                            of the app's connection: not for the next one; the one that runs keeps it)
+ *   client: PATH NEWS <0|1>          server: OK opening=<0|1> (whether such a film is opening just now; the answer waits until
+ *                                            that is other than the number given, at most 8 s. On a connection of its own)
  *   client: KEY <androidKeyCode>     server: OK            (presses a key as the shell user)
  *   client: ALIGN OPEN               server: OK            (opens the maker's correction page; then ask for the state)
  *   client: ALIGN STATE              server: OK state=<closed|opening|ready|moving|closing|failed> [at=x,y;x,y;x,y;x,y] [why=<reason>]

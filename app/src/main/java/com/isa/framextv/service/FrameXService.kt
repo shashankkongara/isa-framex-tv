@@ -21,6 +21,7 @@ import com.isa.framextv.data.ProfileStore
 import com.isa.framextv.data.Settings
 import com.isa.framextv.engine.EngineManager
 import com.isa.framextv.engine.HelperClient
+import com.isa.framextv.hud.Curtain
 import com.isa.framextv.hud.QuickPanel
 import com.isa.framextv.hud.StatusPill
 import com.isa.framextv.sense.FrameSampler
@@ -215,7 +216,7 @@ class FrameXService : AccessibilityService() {
         val finder = SurfaceFinder(this)
         val probe = LayerProbe(this)
         val pill = StatusPill(this)
-        val controller = ZoomController(this, settings, store, engines, sensor, sampler, finder, probe, pill)
+        val controller = ZoomController(this, settings, store, engines, sensor, sampler, finder, probe, pill, Curtain(this))
         controller.attach(QuickPanel(this, controller))
         val router = KeyRouter(this, settings, controller)
         val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "framex-debug").apply { isDaemon = true } }

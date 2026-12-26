@@ -45,6 +45,7 @@ import com.isa.framextv.engine.HelperClient
 import com.isa.framextv.engine.HelperCommands
 import com.isa.framextv.engine.HelperHoldOff
 import com.isa.framextv.engine.HelperWire
+import com.isa.framextv.hud.Curtain
 import com.isa.framextv.hud.PanelAction
 import com.isa.framextv.hud.PanelHost
 import com.isa.framextv.hud.PanelState
@@ -80,6 +81,7 @@ class ZoomController(
     finder: SurfaceFinder,
     private val probe: LayerProbe,
     private val pill: StatusPill,
+    private val curtain: Curtain,
 ) : PanelHost {
 
     /** The outcome of the last decision, kept for the status screen and the state dump. */
@@ -155,6 +157,9 @@ class ZoomController(
 
     /** What the helper was last told about watching for Dolby Vision films, or null when the link is new. */
     private var pathWatched: Boolean? = null
+
+    /** A question whether a film is opening is on its way. */
+    private var openingAsked = false
     private val lastQuality = LastQuality()
 
     /** A system page is on top of an enlarged film, or was a moment ago. Then nothing changes. */
@@ -256,6 +261,7 @@ class ZoomController(
         }
     }
     private val recheck = Runnable { safely("recheck") { decide("time") } }
+    private val openingAgain = Runnable { safely("opening") { if (running && pathWatched == true) awaitOpening(known = false) } }
     private val filmAwaited = Runnable { safely("film") { awaitFilm() } }
     private val edgesDue = Runnable { safely("edges") { measureEdges(SystemClock.uptimeMillis()) } }
     private val settingsSettled = Runnable { safely("settings") { decide("settings") } }
@@ -317,6 +323,8 @@ class ZoomController(
         safely("stop") {
             panel?.hide()
             pill.hide()
+            curtain.drop()
+            openingAsked = false
             if (!engines.wanted.isIdentity) engines.apply(ZoomSpec.IDENTITY, 0L)
         }
     }
@@ -716,7 +724,7 @@ class ZoomController(
                 if (!running || !away.isBack) return@safely
                 val film = HelperCommands.film(reply)
                 val session = front.pkg?.let { sensor.sessionFor(it) }
-                when (if (film == null) Away.Verdict.STAY else away.onFilm(film.runs, film.picture, session?.let { it.playing || it.paused })) {
+                when (if (film == null) Away.Verdict.STAY else away.onFilm(film.runs, film.picture, session?.let { it.playing || it.paused }, SystemClock.uptimeMillis())) {
                     Away.Verdict.STAY -> handler.postDelayed(filmAwaited, AWAIT_FILM_MS)
                     Away.Verdict.SAME_FILM -> {
                         Log.i(TAG, "the film goes on; the zoom stays")
@@ -1154,6 +1162,25 @@ class ZoomController(
         helper.request(HelperCommands.watchPath(on)) { reply ->
             safely("path watch") { if (!HelperWire.isOk(reply)) pathWatched = null }
         }
+        if (on) awaitOpening(known = false) else curtain.open()
+    }
+
+    /**
+     * Waits for the helper's word that a Dolby Vision film is opening, and draws the curtain until it
+     * has opened. One question is always on its way while films are looked out for.
+     */
+    private fun awaitOpening(known: Boolean) {
+        if (openingAsked) return
+        openingAsked = true
+        helper.request(HelperCommands.openingNews(known)) { reply ->
+            safely("opening") {
+                openingAsked = false
+                val opening = HelperCommands.isOpening(reply)
+                if (opening == true && running && !screenOff && !panelShowing) curtain.close() else curtain.open()
+                if (!running || pathWatched != true) return@safely
+                if (opening != null) awaitOpening(opening) else handler.postDelayed(openingAgain, OPENING_AGAIN_MS)
+            }
+        }
     }
 
     /** Takes what the helper said about the film's picture. A trailer in a menu says nothing about the film. */
@@ -1583,6 +1610,9 @@ class ZoomController(
 
         /** Between two questions whether the film is back after a menu. */
         private const val AWAIT_FILM_MS = 250L
+
+        /** Before a helper that did not answer is asked for news again. */
+        private const val OPENING_AGAIN_MS = 3_000L
         private const val LOOK_MS = 1_200L
         private const val FIRST_LOOK_MS = 100L
         private const val QUIET_SLACK_MS = 30L

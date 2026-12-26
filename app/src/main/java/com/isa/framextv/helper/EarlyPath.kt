@@ -26,6 +26,11 @@ internal class EarlyPath(
     private val release: () -> Unit,
     /** Leaves out the film's outermost hair, or no longer. See [VideoZoom.brim]. */
     private val brim: (Boolean) -> Unit,
+    /**
+     * The film is opening, and its picture will go dark once more: true from its first moment until
+     * that is over. The app draws a curtain meanwhile, so that the picture appears only once.
+     */
+    private val opening: (Boolean) -> Unit,
     private val nowMs: () -> Long,
 ) {
     /**
@@ -39,6 +44,10 @@ internal class EarlyPath(
     private var known: Int? = null
     private var since = 0L
     private var tries = 0
+
+    /** The app was told that the film is opening, and since when the path is on. */
+    private var veiled = false
+    private var fastSince: Long? = null
 
     /** Since when no film runs, or null while one does. */
     private var goneAt: Long? = null
@@ -59,6 +68,7 @@ internal class EarlyPath(
             }
             val now = nowMs()
             val runs = stream()
+            unveilWhenDone(now, runs != null)
             if (runs == null) {
                 known = null
                 armed = watching
@@ -82,6 +92,11 @@ internal class EarlyPath(
                 tries = 0
             }
             if (!armed || now - since > OPENING_MS) return
+            if (!veiled && tries == 0 && !isFast()) {
+                veiled = true
+                fastSince = null
+                opening(true)
+            }
             // First the hair, then the path: the other way round the screen would go dark twice.
             brim(true)
             if (tries < MAX_TRIES && !isFast()) {
@@ -93,8 +108,21 @@ internal class EarlyPath(
         }
     }
 
-    /** How long to wait before the next [look]: closely while a film opens. */
-    fun paceMs(): Long = if (known != null && nowMs() - since <= OPENING_MS) OPENING_PACE_MS else PACE_MS
+    /** Says that the film has opened, a moment after the path is on, or when it is not to be had. */
+    private fun unveilWhenDone(now: Long, runs: Boolean) {
+        if (!veiled) return
+        if (runs && fastSince == null && isFast()) fastSince = now
+        val settled = fastSince?.let { now - it >= DARK_MS } == true
+        if (runs && !settled && now - since < VEIL_MS) return
+        veiled = false
+        opening(false)
+    }
+
+    /** How long to wait before the next [look]: closely while a film opens, and while one is waited for. */
+    fun paceMs(): Long {
+        val opens = known != null && nowMs() - since <= OPENING_MS
+        return if (opens || (watching && known == null)) OPENING_PACE_MS else PACE_MS
+    }
 
     companion object {
         const val PACE_MS = 200L
@@ -103,6 +131,12 @@ internal class EarlyPath(
         /** How long after its first picture a stream counts as just begun. */
         const val OPENING_MS = 4_000L
         const val MAX_TRIES = 20
+
+        /** The dark moment after the path was turned on ends after 0.6 s (measured). */
+        const val DARK_MS = 700L
+
+        /** The curtain never stays longer than this. */
+        const val VEIL_MS = 2_500L
 
         /** This long without a film is the end of it. */
         const val END_MS = 1_500L

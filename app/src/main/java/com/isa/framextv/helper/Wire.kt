@@ -119,6 +119,9 @@ internal sealed class Command {
     /** Turn the fast picture path on by itself whenever a Dolby Vision film begins, or no longer. */
     data class PathWatch(val on: Boolean) : Command()
 
+    /** Say whether a Dolby Vision film is opening, as soon as that is other than [known]. */
+    data class PathNews(val known: Boolean) : Command()
+
     /** Take the zoom off and stop. */
     data object Quit : Command()
 
@@ -179,9 +182,11 @@ internal sealed class Command {
                 "PATH" -> when (args) {
                     listOf("FAST") -> Path(true)
                     listOf("USUAL") -> Path(false)
+                    listOf("NEWS", "1") -> PathNews(true)
+                    listOf("NEWS", "0") -> PathNews(false)
                     listOf("WATCH", "1") -> PathWatch(true)
                     listOf("WATCH", "0") -> PathWatch(false)
-                    else -> Invalid("usage: PATH <FAST|USUAL|WATCH 0|WATCH 1>")
+                    else -> Invalid("usage: PATH <FAST|USUAL|WATCH 0|WATCH 1|NEWS 0|NEWS 1>")
                 }
                 "QUIT" -> if (args.isEmpty()) Quit else Invalid("usage: QUIT")
                 "SET" -> set(args)

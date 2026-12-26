@@ -20,11 +20,11 @@ class AwayTest {
     fun aMenuOnTopChangesNothingAndTheFilmGoesOn() {
         assertTrue(menuOpens())
         assertEquals(Verdict.STAY, away.onFront(null, 1_000))
-        assertEquals("a film under the menu says nothing yet", Verdict.STAY, away.onFilm(true, film, true))
+        assertEquals("a film under the menu says nothing yet", Verdict.STAY, away.onFilm(true, film, true, 1_000))
         assertEquals(Verdict.STAY, away.onFront(app, 5_000))
         assertTrue(away.isBack)
-        assertEquals("not running yet", Verdict.STAY, away.onFilm(false, null, true))
-        assertEquals(Verdict.SAME_FILM, away.onFilm(true, film, true))
+        assertEquals("not running yet", Verdict.STAY, away.onFilm(false, null, true, 1_000))
+        assertEquals(Verdict.SAME_FILM, away.onFilm(true, film, true, 1_000))
         assertFalse(away.isOn)
     }
 
@@ -37,7 +37,7 @@ class AwayTest {
     fun aFilmTakenUpAgainMayBeginSmallAndPlain() {
         menuOpens()
         away.onFront(app, 1_000)
-        assertEquals(Verdict.SAME_FILM, away.onFilm(true, FilmPicture(960, 540, 24, Hdr.SDR), true))
+        assertEquals(Verdict.SAME_FILM, away.onFilm(true, FilmPicture(960, 540, 24, Hdr.SDR), true, 1_000))
     }
 
     @Test
@@ -45,7 +45,7 @@ class AwayTest {
         for (other in listOf(FilmPicture(3840, 1600, 24), FilmPicture(3840, 2160, 60))) {
             menuOpens()
             away.onFront(app, 1_000)
-            assertEquals(Verdict.LEFT, away.onFilm(true, other, true))
+            assertEquals(Verdict.LEFT, away.onFilm(true, other, true, 1_000))
             assertFalse(away.isOn)
         }
     }
@@ -54,12 +54,16 @@ class AwayTest {
     fun aTrailerInTheAppsMenuIsNotTheFilm() {
         menuOpens()
         away.onFront(app, 1_000)
-        assertEquals("the player is closed", Verdict.STAY, away.onFilm(true, film, null))
-        assertEquals("the film again", Verdict.SAME_FILM, away.onFilm(true, film, true))
+        assertEquals("the player is closed", Verdict.STAY, away.onFilm(true, film, null, 1_000))
+        assertEquals(Verdict.STAY, away.onFilm(true, film, null, 1_000 + Away.STRANGE_MS - 1))
+        assertEquals("a trailer", Verdict.LEFT, away.onFilm(true, film, null, 1_000 + Away.STRANGE_MS))
+        menuOpens()
+        away.onFront(app, 1_000)
+        assertEquals("the film again", Verdict.SAME_FILM, away.onFilm(true, film, true, 1_000))
         // An app that never had a session cannot be asked.
         away.begin(app, menu, onlyFilmZoomed = true, film = film, session = false, nowMs = 0)
         away.onFront(app, 1_000)
-        assertEquals(Verdict.SAME_FILM, away.onFilm(true, film, null))
+        assertEquals(Verdict.SAME_FILM, away.onFilm(true, film, null, 1_000))
     }
 
     @Test
