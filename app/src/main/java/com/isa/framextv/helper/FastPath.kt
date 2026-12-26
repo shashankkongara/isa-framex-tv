@@ -131,16 +131,23 @@ internal class FastPath(
     private fun change(on: Boolean) {
         check(hasFilm()) { "no Dolby Vision film" }
         if (on) check(!isCoarse()) { COARSE }
-        if (!on) letGo()
-        if (on) hold()
-        if (isOn() == on) return
-        // The mode Game needs the path. A viewer who picked it keeps it.
-        if (!on && read(READ_MODE) == GAME) return
+        if (!on) {
+            letGo()
+            if (!isOn()) return
+            // The mode Game needs the path. A viewer who picked it keeps it.
+            if (read(READ_MODE) == GAME) return
+            // Let go, the projector takes the film back to its usual path by itself (measured). Told only if it has not.
+            if (says()) ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, 0), 1)
+            check(becomes(false)) { "the picture path was not taken" }
+            return
+        }
+        hold()
+        if (isOn()) return
         // The service may believe that the path is on while this film is on the usual one. It takes no
-        // order for what it believes to be so already: first the other way, which changes nothing in the film.
-        if (says() == on) ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, if (on) 0 else 1), 1)
-        ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, if (on) 1 else 0), 1)
-        check(becomes(on)) { "the picture path was not taken" }
+        // order for what it believes to be so already: first off, which changes nothing in the film.
+        if (says()) ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, 0), 1)
+        ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, 1), 1)
+        check(becomes(true)) { "the picture path was not taken" }
     }
 
     /**

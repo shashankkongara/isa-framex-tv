@@ -16,6 +16,7 @@ class PathSwitchTest {
     private var duringTurn: () -> Unit = {}
     private var refuses = false
     private var followed = true
+    private var gone = false
 
     /** For how long the picture has been shown, look by look; the last one stays. Null is dark. */
     private var shown = ArrayDeque<Long?>(listOf(1_000L))
@@ -36,6 +37,7 @@ class PathSwitchTest {
             if (shown.size > 1) shown.removeFirst() else shown.first()
         },
         isFollowed = { followed },
+        isGone = { gone },
         nowMs = { now },
         nap = { now += it },
         aside = { it() },
@@ -93,6 +95,28 @@ class PathSwitchTest {
         val before = now
         switch.change(true, zoom)
         assertTrue(now - before <= PathSwitch.PICTURE_LIMIT_MS + PathSwitch.BEGIN_MS + PathSwitch.PACE_MS)
+    }
+
+    @Test
+    fun aFilmThatEndedIsNotWaitedFor() {
+        shown = ArrayDeque(listOf<Long?>(null))
+        gone = true
+        val before = now
+        switch.change(true, zoom)
+        assertEquals("only the moment in which a dark moment would begin", PathSwitch.BEGIN_MS, now - before)
+    }
+
+    @Test
+    fun theLogTellsWhenTheStreamHasEnded() {
+        val truth = PathTruth { 0L }
+        assertEquals(false, truth.isGone)
+        truth.note(StreamNote.GONE)
+        assertEquals(true, truth.isGone)
+        truth.note(StreamNote.COARSE)
+        assertEquals("the next one has begun", false, truth.isGone)
+        truth.note(StreamNote.GONE)
+        truth.note(StreamNote.LAYER)
+        assertEquals(false, truth.isGone)
     }
 
     @Test

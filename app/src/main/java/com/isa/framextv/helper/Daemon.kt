@@ -85,6 +85,7 @@ internal class Daemon(private val usualPort: Int) {
         brim = { zoomer.brimFilm(it, false) },
         shownFor = truth::shownFor,
         isFollowed = { truth.fast != null },
+        isGone = { truth.isGone },
         nowMs = SystemClock::uptimeMillis,
     )
     private val signal = PatientSignal(SignalReader(path::isOn, HisenseChip::read))

@@ -154,6 +154,10 @@ class ZoomController(
     private var changeCover = false
     private var changeCoveredAt = 0L
 
+    /** Measurements of the bars that the helper has not answered yet, and a change of the picture path that waits for them. */
+    private var spotsOnTheWay = 0
+    private var laneWanted = false
+
     /** The loading screen is up, and until when it is still to be seen as it goes. The light meter would measure it. */
     private var curtainClosed = false
     private var curtainGoneAt = 0L
@@ -941,6 +945,13 @@ class ZoomController(
                 }
             }
         }
+        // The film stopped or was left while the loading screen was up for it: nothing is left to cover.
+        if (changeCover && (!watch.playing || !videoApp)) {
+            handler.removeCallbacks(uncoverChange)
+            handler.post(uncoverChange)
+        }
+        // A film that is over, not merely paused, tells nothing about the next one: its stream and its path are gone.
+        if (!watch.playing && !watch.paused && !hold) gate.saw(now, runs = false, picture = null)
         if (watch.playing && pkg != null) quality.film(if (titleKey != null) "$pkg|$titleKey" else "$pkg|#$untitled")
         wifi.want(enabled && watch.playing && !screenOff)
         watchPath(enabled && settings.evenDolby && videoApp && !screenOff)
@@ -1016,28 +1027,34 @@ class ZoomController(
         var target = (decision as? Decision.Zoom)?.zoom ?: ZoomSpec.IDENTITY
         // A Dolby Vision film is enlarged only on the fast picture path, and gets that only once its stream is fine.
         val zoomedNow = !engines.wanted.isIdentity
-        // Not while the bars are being measured either: the order for the path would wait behind that, with the loading screen up.
-        val calm = watch.playing && now - watch.playingSinceMs >= CALM_MS && (lastKeyMs <= 0 || now - lastKeyMs >= CALM_MS) &&
-            !detection.edges.isAsking
+        val calm = watch.playing && now - watch.playingSinceMs >= CALM_MS && (lastKeyMs <= 0 || now - lastKeyMs >= CALM_MS)
         var sharpening = false
         if (gate.isConcerned && watch.playing) askAboutChip(now)
-        when (gate.step(now, wants = !target.isIdentity, zoomed = zoomedNow, calm = calm)) {
-            DolbyGate.Step.FREE -> Unit
-            DolbyGate.Step.HOLD -> target = engines.wanted
-            DolbyGate.Step.WAIT -> {
+        val step = gate.step(now, wants = !target.isIdentity, zoomed = zoomedNow, calm = calm)
+        val changes = (step == DolbyGate.Step.ADVANCE && !target.isIdentity) || (step == DolbyGate.Step.RETREAT && gate.isFast)
+        // The order for the path must not wait behind a measurement of the bars, with the loading screen up: that gives way.
+        laneWanted = changes && spotsOnTheWay > 0
+        if (laneWanted) {
+            edgeRound++
+            detection.edges.cancel(now)
+        }
+        when {
+            laneWanted -> target = engines.wanted
+            step == DolbyGate.Step.FREE -> Unit
+            step == DolbyGate.Step.HOLD -> target = engines.wanted
+            step == DolbyGate.Step.WAIT -> {
                 sharpening = !target.isIdentity
                 target = ZoomSpec.IDENTITY
             }
-            DolbyGate.Step.ADVANCE -> if (!target.isIdentity) {
+            step == DolbyGate.Step.ADVANCE -> if (changes) {
                 coverChange(target, fast = true, why)
                 target = engines.wanted
             }
-            DolbyGate.Step.RETREAT -> if (gate.isFast) {
+            changes -> {
                 coverChange(ZoomSpec.IDENTITY, fast = false, why)
                 target = engines.wanted
-            } else {
-                target = ZoomSpec.IDENTITY
             }
+            else -> target = ZoomSpec.IDENTITY
         }
         if (!sameZoom(target, engines.wanted)) {
             Log.i(TAG, "zoom ${engines.wanted} -> $target ($why)")
@@ -1448,7 +1465,7 @@ class ZoomController(
         (keeper.profile.choice == ZoomChoice.Auto || panelShowing) &&
         !detection.isPreview && !detection.geometry.noVideo &&
         // The light meter sees the loading screen too, and would take it for the film.
-        !curtainClosed && SystemClock.uptimeMillis() >= curtainGoneAt
+        !curtainClosed && SystemClock.uptimeMillis() >= curtainGoneAt && !laneWanted
 
     /**
      * Asks the projector where the picture ends, a few points at a time: each answer leads to the
@@ -1474,10 +1491,14 @@ class ZoomController(
 
     private fun askForBrightness(spots: List<Spot>) {
         val round = edgeRound
+        spotsOnTheWay++
         // A film that is shown smaller has its borders further in. The points are places in the film.
         val size = engines.wanted.size
         helper.request(HelperCommands.measure(spots.map { it.onFilm(size) })) { reply ->
             safely("edges") {
+                spotsOnTheWay = (spotsOnTheWay - 1).coerceAtLeast(0)
+                // A change of the picture path was waiting for this to be out of its way.
+                if (laneWanted && spotsOnTheWay == 0 && running) decide("dolby")
                 if (!running || round != edgeRound) return@safely
                 val now = SystemClock.uptimeMillis()
                 val brightness = HelperCommands.brightness(reply, spots.size)

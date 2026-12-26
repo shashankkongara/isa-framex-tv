@@ -31,6 +31,8 @@ internal class PathSwitch(
     private val shownFor: () -> Long?,
     /** Whether the projector's log is followed, so that [shownFor] and [note] tell anything. */
     private val isFollowed: () -> Boolean,
+    /** Whether the film has ended: then no picture comes back. */
+    private val isGone: () -> Boolean,
     private val nowMs: () -> Long,
     private val nap: (Long) -> Unit = { Thread.sleep(it) },
     /** Runs something on another thread. */
@@ -98,7 +100,7 @@ internal class PathSwitch(
         val end = nowMs() + PICTURE_LIMIT_MS
         // A dark moment that the last order brings has begun by now.
         nap(BEGIN_MS)
-        while (nowMs() < end) {
+        while (nowMs() < end && !isGone()) {
             val shown = shownFor()
             if (shown != null && shown >= STEADY_MS) return
             nap(PACE_MS)

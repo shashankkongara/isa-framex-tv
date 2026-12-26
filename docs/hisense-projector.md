@@ -548,24 +548,45 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
 - **What removes it (measured):** the fast picture path (`PQ::setMode ... bIsLowLatency:1`, `MODE_NONMEMC` in the log). The picture mode Game
   brings it, but **call 415 `setItemValue(2, 1)` switches it alone**: Bright, Dark and Custom stay as they are, the strips are gone, and
   points inside changed by 5 % at most. `setItemValue(2, 0)` goes back. Write no other item but 72, below.
-- **Whether it is on:** 465 `isGame` and 416 `getItemValue(2)` must both say 1. After a new stream each of them can still tell of the last one.
-  Nothing is stored.
+- **Whether it is on:** the last `doConfig` line of the log for the film's layer says so (`MODE_NONMEMC`). Asked instead, 465 `isGame` and 416
+  `getItemValue(2)` must both say 1; after a new stream each of them can still tell of the last one. Nothing is stored.
 - **Why it was lost, and how it is held:** at every new stream and every change of the picture mode the maker's service runs `Set_SignalOutMode`,
   which sets the path by the mode. It skips that while its AirPlay state is on (read in the library, then measured). **Item 72** of the same call
   415 is that state. With it on, a sharpening stream in Disney+ and three changes of the mode passed without one dark moment. While it
   is on, "motion clearness" and the automatic game mode are off (read). Only the app's own hold may be taken back: AirPlay uses it too.
-- **When the screen goes dark:** each change of the path takes 0.3 to 0.5 s of darkness, and on the path 0.15 s when a film begins or ceases to be
-  enlarged ("Crop status change in game mode"). So the helper (`EarlyPath`) takes the hold when a video app comes to the front, and in the first moments of
-  a Dolby Vision film takes a hair of 0.2 % off the left and right (`FilmRegion.BRIM`), so that the film counts as enlarged from the start, and
-  switches the path. Measured in both apps: a last dark moment ends 2 to 2.3 s after the first picture, and none comes later.
-  That one is avoided since 26 December 2026 (UTC) by being early enough. If the path is on between the film's layer (`createDispLink` in the
-  projector's log) and its first picture, both changes fall into the projector's own dark start. The log says so in time (`helper/StreamLog.kt`):
-  a decoder `c2.mtk.dvhe...` announces the film, the layer follows. `EarlyPath` then sends 415(2,1) blindly; its result is 0 only when it was
-  taken, while 465 still answers for the last film. Netflix leaves seconds: one dark moment of 0.4 s, nothing else, in 3 of 3 starts. Disney+
-  shows its picture 0.4 s after the layer, and just then the maker's service adjusts laser and colours under a lock, for up to a second. When the
-  path is not on 0.13 s after the layer, the app shows a loading ring on black (`hud/Curtain.kt`) until the picture has come to stay. Measured in
-  Disney+: 6 starts, the picture came once in all, 0.8 to 1.7 s after the layer; in one no ring was needed. The hair (`BRIM`) is set right
-  after the path, before the service admits that a film runs; otherwise the first zoom costs 0.15 s.
+- **When the screen goes dark:** each change of the path takes 0.3 to 0.6 s of darkness, and on the path 0.15 to 0.5 s when a film begins or ceases
+  to be enlarged ("Crop status change in game mode"). So while the path is on, a film at its normal size is shown without a hair of 0.2 % at the
+  left and right (`FilmRegion.BRIM`): it counts as enlarged throughout, and a zoom that comes or goes costs nothing.
+- **Flicker on the path with a coarse film (found and measured on 26 December 2026):** while the path is on and a Dolby Vision stream is
+  960 by 540, the projector shows the film's pictures with two brightnesses in turn, panel frame by panel frame (one point read 440, 65, 440, ...).
+  It is there however and whenever the path came on, also in the projector's own mode Game; it ends 0.3 s after the path goes off, and the second
+  the stream leaves that size. 1280 by 720, 2560 by 1440 and 3840 by 2160 were steady (1920 by 1080 was not seen on the path). Disney+ begins every
+  film at 960 by 540 and leaves it after 10 to 22 s, straight to 3840 by 2160 or by way of 2560 by 1440 or 1920 by 1080, 6 to 9 s apart. Netflix
+  began at 3840 by 2160. The light meter shows it: read one point every frame and count "dropouts", jumps of 35 % or more that are back within
+  four readings. Per 100 readings: 5 to 12 while it flickers, 0 to 1 without (up to 3 in five seconds of fast cutting). It is not the laser: a
+  point of the app's own panel over the film kept its own share steady.
+- **So the path waits for a fine stream (`service/DolbyGate.kt`):** a Dolby Vision film keeps its bars and the usual path until its stream has
+  settled: 2 s after it reached 3840 by 2160, or 11 s after its last step at any other size from 1280 by 720. The bars are measured meanwhile.
+  Then one change, covered by a loading ring that fades in and out (`hud/Curtain.kt`, 1.8 s in all): the helper (`helper/PathSwitch.kt`) orders
+  the path, enlarges the film the moment the projector's log says that the film is on it, and answers when the picture has stayed for 0.15 s. The
+  film is never enlarged on the usual path. Measured in 8 starts in Disney+: one ring each, one dark moment of 0.45 to 0.55 s wholly under it,
+  15.9 to 25.1 s after the first picture (3.1 to 4.8 s after the last step), 0.0 to 0.6 dropouts per 100 before and after.
+  Not at the first step: at every later step the chip shows the film whole again, and on the path no dark moment hides that.
+  A film that turns coarse again on the path, or loses the path, goes back the same way, covered: zoom off, then the path (measured once, forced:
+  seen 1 s after it began, covered 2 s later once the film had played for 3 s). A film that never gets fine keeps its bars. A path that is
+  refused is asked for again after 15 s, three times at most. Nothing is changed within 3 s of a button or of the start of playing: a pause may follow.
+  The order for the path must not wait behind a measurement of the bars (same connection): the measurement gives way, and none is made
+  while the ring is up, which the light meter would take for the film.
+- **A film that goes straight to the chip (Netflix)** has its layer one or two seconds before its first picture. `helper/EarlyPath.kt` asks for
+  its path blindly, 30 ms after the layer's link is complete (`[createDispLink] out` in the log; an order 7 ms after the layer began went to the
+  film before, whose link the service still held). The path and the hair then fall into the projector's own dark start, and no ring is needed
+  (3 of 3 starts on 25 December; not measured again with this version). A film whose layer is an ordinary one (`deferConfigDispLink` in the log:
+  Disney+) or that is announced coarse (`timing change: 960*540`, logged before the layer) is left alone at its start. Should a film turn out
+  coarse after the order and before its first picture, the order is taken back in the dark.
+- **The projector's log tells the truth sooner than its service** (`helper/StreamLog.kt`): the decoder `c2.mtk.dvhe...`, the layer, `doConfig -
+  MODE_MEMC` or `MODE_NONMEMC` (the path a film was really set up on), `[setMute]` (dark, shown again) and `timing change: W*H`. Lines are lost
+  now and then when the projector writes many at once (2 of 22 starts lacked those of a film's first second). So nothing hangs on one line:
+  without the word of the log about a path that was ordered, the service is believed after half a second.
 - **The picture menu over a film** (`PictureActivity`) leaves the film running, and the region too. The full settings page ends Disney+'s stream.
   `service/Away.kt` leaves the zoom alone meanwhile. Measured in both apps: two mode changes through the open menu, no change of the
   region and no dark moment. (The mode itself was set by call 36 with the menu open, not by pressing its buttons.)
@@ -575,9 +596,11 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
 - **Price (log):** motion smoothing and noise reduction rest while it is on. A film in Disney+ had no pause over 75 ms in 30 s.
 - **Never change path or mode while a film is paused, or just before a pause:** the frozen picture then jumps between two pictures, seen as
   heavy flicker (one point between 195 and 382). Playing on for a few seconds ends it. Pausing later, with the path on, was steady.
-- What the app does later: should the path be lost all the same while the film goes on, `DolbyKeeper` puts it back, only when the
-  film has played and the remote has rested for 5 s and the zoom has stood still for 2 s; at most one order in 10 s and ten in 10 minutes. Off
-  with "No shade in Dolby Vision films" in the zoom settings. The calls are in `helper/FastPath.kt`.
+- Off with "No shade in Dolby Vision films" in the zoom settings: such a film is then enlarged like any other, on the usual path. The calls are in
+  `helper/FastPath.kt`. It refuses the path for any film below 1280 by 720.
+- **How to measure a start:** read one point of the picture through the helper (`SPOTS` with the same point a dozen times, twice a second) while the
+  film starts, and count the dropouts as above. Two programs must never ask the light meter at once: the maker's service then gives an empty answer,
+  and the app takes that for "cannot measure". Through the helper the readings queue with the app's own.
 - **Second way, the viewer's choice** ([Picture type](#picture-type-dolby-vision-hdr10-or-sdr)): Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+
   sent 4K HDR10+ and Netflix 4K HDR10, and no shade was seen. Measured again on 25 December 2026: one start in each app,
   Disney+ sharpening twice, and in Netflix four mode changes with the menu open. Only the projector's own dark start was there, and the region stayed.

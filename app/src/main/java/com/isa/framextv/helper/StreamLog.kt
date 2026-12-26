@@ -83,9 +83,17 @@ internal class PathTruth(private val nowMs: () -> Long = { System.nanoTime() / 1
     @Volatile
     private var pictureAt = 0L
 
+    /** The stream has ended, and no other has begun: no picture is to be waited for. */
+    @Volatile
+    var isGone = false
+        private set
+
     fun note(note: StreamNote) {
         when (note) {
-            StreamNote.LAYER -> fast = null
+            StreamNote.LAYER -> {
+                fast = null
+                isGone = false
+            }
             StreamNote.FAST -> fast = true
             StreamNote.USUAL -> fast = false
             StreamNote.DARK -> darkSince = nowMs()
@@ -93,6 +101,8 @@ internal class PathTruth(private val nowMs: () -> Long = { System.nanoTime() / 1
                 darkSince = null
                 pictureAt = nowMs()
             }
+            StreamNote.GONE -> isGone = true
+            StreamNote.COARSE, StreamNote.FINE -> isGone = false
             else -> Unit
         }
     }
@@ -112,6 +122,7 @@ internal class PathTruth(private val nowMs: () -> Long = { System.nanoTime() / 1
     fun forget() {
         fast = null
         darkSince = null
+        isGone = false
     }
 }
 
