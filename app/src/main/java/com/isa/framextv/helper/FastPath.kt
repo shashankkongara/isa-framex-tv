@@ -35,6 +35,9 @@ internal class FastPath(
     /** Turns the path [on] or off. Throws when it cannot be done, or when the service does not answer in time. */
     fun turn(on: Boolean) = timed { change(on) }
 
+    /** Whether the choice of the path was taken from the projector, by this helper or the one before it. */
+    val isHeld: Boolean get() = mark.isSet
+
     /**
      * Takes the choice of the path from the projector before a film begins. It then does not set its
      * own first, and the film's own path can follow 0.4 s sooner (measured). Other films stay on the

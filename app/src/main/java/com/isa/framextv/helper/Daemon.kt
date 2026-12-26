@@ -77,6 +77,7 @@ internal class Daemon(private val usualPort: Int) {
         stream = path::stream,
         isFast = path::isOn,
         turnOn = { path.turn(true) },
+        isHeld = { path.isHeld },
         prepare = path::prepare,
         release = path::release,
         brim = zoomer::brimFilm,

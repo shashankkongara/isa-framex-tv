@@ -18,6 +18,8 @@ internal class EarlyPath(
     private val stream: () -> Int?,
     private val isFast: () -> Boolean,
     private val turnOn: () -> Unit,
+    /** Whether the choice of the path is taken from the projector now, by [prepare] or on the app's order. */
+    private val isHeld: () -> Boolean,
     /** Takes the choice of the path from the projector, before a film begins. May throw, and is then called again. */
     private val prepare: () -> Unit,
     /** Gives the path back to the projector. May throw, and is then called again. */
@@ -41,11 +43,8 @@ internal class EarlyPath(
     /** Since when no film runs, or null while one does. */
     private var goneAt: Long? = null
 
-    /** The path was taken from the projector, so it has to be given back. */
-    private var touched = false
-
-    /** A Dolby Vision film was touched. Its end has to be seen to, also while the app stays in front. */
-    private var opened = false
+    /** A Dolby Vision film has run since the path was last given back. Its end has to be seen to, also while the app stays in front. */
+    private var filmSeen = false
 
     /** Something was seen before the stream that runs, so that one was seen from its beginning. Another may be paused. */
     private var armed = false
@@ -53,7 +52,7 @@ internal class EarlyPath(
     /** One look. To be called every [paceMs]. Never throws. */
     fun look() {
         try {
-            if (!watching && !touched) {
+            if (!watching && !isHeld()) {
                 known = null
                 armed = false
                 return
@@ -65,19 +64,16 @@ internal class EarlyPath(
                 armed = watching
                 val gone = goneAt ?: now.also { goneAt = it }
                 // Between two streams of one film there may be nothing for a moment.
-                if (touched && (opened || !watching) && now - gone >= END_MS) {
+                if (isHeld() && (filmSeen || !watching) && now - gone >= END_MS) {
                     brim(false)
                     release()
-                    touched = false
-                    opened = false
+                    filmSeen = false
                 }
-                if (watching && !touched) {
-                    prepare()
-                    touched = true
-                }
+                if (watching && !isHeld()) prepare()
                 return
             }
             goneAt = null
+            filmSeen = true
             if (!watching) return
             if (runs != known) {
                 if (known != null) armed = true
@@ -87,8 +83,6 @@ internal class EarlyPath(
             }
             if (!armed || now - since > OPENING_MS) return
             // First the hair, then the path: the other way round the screen would go dark twice.
-            touched = true
-            opened = true
             brim(true)
             if (tries < MAX_TRIES && !isFast()) {
                 tries++

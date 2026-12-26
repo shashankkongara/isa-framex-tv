@@ -18,18 +18,25 @@ class EarlyPathTest {
     private var broken = false
     private var stuck = false
     private var prepared = 0
+    private var held = false
 
     private val early = EarlyPath(
         stream = { if (broken) error("busy") else stream },
         isFast = { fast },
         turnOn = {
             done += "path"
+            held = true
             if (takesBack > 0) takesBack-- else fast = true
         },
-        prepare = { prepared++ },
+        isHeld = { held },
+        prepare = {
+            prepared++
+            held = true
+        },
         release = {
             if (stuck) error("busy")
             done += "given back"
+            held = false
         },
         brim = { on -> (if (on) "hair" else "whole").let { if (done.lastOrNull() != it && !(on && "hair" in done)) done += it } },
         nowMs = { now },
@@ -170,6 +177,21 @@ class EarlyPathTest {
         looks(5_000)
         assertEquals("so that an ordinary film gets the usual path", 1, done.count { it == "given back" })
         assertEquals(2, prepared)
+    }
+
+    @Test
+    fun whatTheAppTurnedOnInAFilmSeenHalfWayIsGivenBackToo() {
+        begin(4)
+        early.watching = true
+        looks(2_000)
+        // A new helper in the middle of the film: the app gives the order.
+        held = true
+        fast = true
+        looks(2_000)
+        early.watching = false
+        stream = null
+        looks(3_000)
+        assertEquals(false, held)
     }
 
     @Test
