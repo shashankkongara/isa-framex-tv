@@ -346,6 +346,13 @@ def s_size(e):
     e.key("down"); e.key("left")
     e.check("one press is one percent", e.wait("p", lambda: "extra=0.89" in e.state().get("preferences", ""), 4), e.state().get("preferences"))
     e.shot("size")
+    # Size is the second row, Reset the eighth.
+    for _ in range(6):
+        e.key("down")
+    e.shot("reset")
+    e.key("ok")
+    e.check("reset goes back to the default size", e.wait("d", lambda: "extra=1.0," in e.state().get("preferences", ""), 4), e.state().get("preferences"))
+    e.check("and to the zoom of Auto", e.wait("a", lambda: close(e.panel()[1], 1.344), 6), e.panel())
     e.key("back")
     e.dbg("prefs", extra=0.6)
     e.check("no smaller than the film came, without a video chip", e.wait("n", lambda: close(e.panel()[1], 1.0, 0.004), 6), e.panel())
