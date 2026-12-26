@@ -38,6 +38,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- For its own word for the picture menu, see PictureMenu. -->
+        <package android:name="com.android.tv.settings" />
     </queries>
 
     <application

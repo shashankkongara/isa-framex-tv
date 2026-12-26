@@ -1,6 +1,8 @@
 package com.isa.framextv.helper
 
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.Spot
+import com.isa.framextv.core.VideoApps
 import com.isa.framextv.core.align.Corners
 import com.isa.framextv.core.align.Pt
 import java.io.IOException
@@ -122,6 +124,12 @@ internal sealed class Command {
     /** Say whether a Dolby Vision film is opening, as soon as that is other than [known]. */
     data class PathNews(val known: Boolean) : Command()
 
+    /** Say which kind of picture the apps are asked for. */
+    data object KindNow : Command()
+
+    /** Ask the apps for [kind] from now on, and end the video app [restart] so that it notices at once. */
+    data class Kind(val kind: PictureKind, val restart: String?) : Command()
+
     /** Take the zoom off and stop. */
     data object Quit : Command()
 
@@ -193,6 +201,7 @@ internal sealed class Command {
                 "RESET" -> reset(args)
                 "KEY" -> key(args)
                 "ALIGN" -> align(args)
+                "KIND" -> kind(args)
                 "SH" -> shell(args)
                 else -> Invalid("unknown command")
             }
@@ -251,6 +260,16 @@ internal sealed class Command {
                 AlignMove(Corners.of(points))
             }
             else -> Invalid("usage: ALIGN <OPEN|STATE|CLOSE|MOVE x,y x,y x,y x,y>")
+        }
+
+        private fun kind(args: List<String>): Command {
+            if (args.isEmpty()) return KindNow
+            val kind = PictureKind.entries.firstOrNull { it.key.uppercase() == args[0] }
+            if (kind == null || args.size > 2) return Invalid("usage: KIND [<DOLBY|HDR10|SDR> [package]]")
+            // The name ends up in a command line, so only names from the fixed list are taken.
+            val app = args.getOrNull(1)
+            if (app != null && (!VideoApps.isKnown(app) || app == Protocol.PACKAGE)) return Invalid("not a known video app")
+            return Kind(kind, app)
         }
 
         private fun whole(text: String): Double? =

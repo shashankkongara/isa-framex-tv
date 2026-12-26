@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The small box beside the projector's own picture menu. -->
+    <string name="kind_title">Picture type</string>
+    <string name="kind_dolby">Dolby Vision</string>
+    <string name="kind_hdr10">HDR10</string>
+    <string name="kind_sdr">SDR</string>
+    <string name="kind_hint_enter">Press Right to change this</string>
+    <string name="kind_hint_pick">OK to choose</string>
+    <string name="kind_hint_hd">OK to choose. Some apps may send SDR in HD, not 4K.</string>
+    <!-- %1$s is the app on screen, such as Netflix. -->
+    <string name="kind_hint_restart">%1$s has to start again for this. OK to do it now.</string>
+    <string name="kind_hint_later">Chosen. It is set as soon as no app is playing.</string>
+    <string name="kind_hint_in_use">In use. Press Left to go back.</string>
+    <string name="kind_hint_failed">This did not work. OK to try again.</string>
+</resources>

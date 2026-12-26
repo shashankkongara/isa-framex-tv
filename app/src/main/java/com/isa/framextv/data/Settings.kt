@@ -3,6 +3,7 @@ package com.isa.framextv.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.KeyEvent
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.Shape
 import com.isa.framextv.core.ZoomPrefs
 
@@ -86,6 +87,11 @@ class Settings private constructor(context: Context) {
     var evenDolby: Boolean
         get() = prefs.getBoolean(KEY_EVEN_DOLBY, true)
         set(value) = prefs.edit().putBoolean(KEY_EVEN_DOLBY, value).apply()
+
+    /** The kind of picture the streaming apps are asked for. */
+    var pictureKind: PictureKind
+        get() = PictureKind.of(prefs.getString(KEY_PICTURE_KIND, null)) ?: PictureKind.DOLBY_VISION
+        set(value) = prefs.edit().putString(KEY_PICTURE_KIND, value.key).apply()
 
     /** Show a short note on screen when the zoom changes. */
     var showPill: Boolean
@@ -183,6 +189,7 @@ class Settings private constructor(context: Context) {
         const val KEY_GLIDE_MS = "glideMs"
         const val KEY_UNZOOM_PAUSED = "unzoomWhenPaused"
         const val KEY_EVEN_DOLBY = "evenDolby"
+        const val KEY_PICTURE_KIND = "pictureKind"
         const val KEY_SHOW_PILL = "showPill"
         const val KEY_HOTKEY = "hotkey"
         const val KEY_TOGGLE_KEY = "toggleKey"

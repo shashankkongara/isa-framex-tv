@@ -26,6 +26,11 @@ package com.isa.framextv.helper
  *                                            of the app's connection: not for the next one; the one that runs keeps it)
  *   client: PATH NEWS <0|1>          server: OK opening=<0|1> (whether such a film is opening just now; the answer waits until
  *                                            that is other than the number given, at most 8 s. On a connection of its own)
+ *   client: KIND                     server: OK kind=<dolby|hdr10|sdr|other> (which kind of picture the apps are asked for; dolby: whatever
+ *                                            the device can show. ERR where Android cannot do that)
+ *   client: KIND <DOLBY|HDR10|SDR> [package]
+ *                                    server: OK            (ask for that kind from now on; video apps that are not on screen are ended, so
+ *                                            that they notice, and the video app named is ended even if it is)
  *   client: KEY <androidKeyCode>     server: OK            (presses a key as the shell user)
  *   client: ALIGN OPEN               server: OK            (opens the maker's correction page; then ask for the state)
  *   client: ALIGN STATE              server: OK state=<closed|opening|ready|moving|closing|failed> [at=x,y;x,y;x,y;x,y] [why=<reason>]
@@ -85,6 +90,9 @@ object Protocol {
 
     /** There while the projector may be holding its fast picture path for this app. */
     const val PATH_MARK_FILE = "/data/local/tmp/isa-framex-tv-path.held"
+
+    /** What Android's list of HDR kinds to leave out was before this app changed it. There only while it is changed. */
+    const val KIND_BEFORE_FILE = "/data/local/tmp/isa-framex-tv-kind.before"
 
     const val SERVICE_COMPONENT = "com.isa.framextv/com.isa.framextv.service.FrameXService"
     const val LISTENER_COMPONENT = "com.isa.framextv/com.isa.framextv.sense.MediaListenerService"

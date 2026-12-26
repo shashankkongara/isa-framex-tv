@@ -203,9 +203,10 @@ python3 tools/dev/emu.py emulator-5580 pixels shapes geometry secure size memory
 | `opens` | A film that opens to the full screen half way | 3 |
 | `own` | The app's own pages are never zoomed | 3 |
 | `standby` | Standby takes the zoom off, waking up brings it back | 4 |
+| `kind` | The box beside the picture menu (pretended) and its switch: waits for the end of a film, survives a killed helper, puts everything back | 10 |
 | `info` | Prints the state dump; checks nothing | - |
 
-That makes 54 checks on each emulator, 108 in all, in about three minutes when both run at the same
+That makes 64 checks on each emulator, 128 in all, in about three minutes when both run at the same
 time:
 
 ```bash

@@ -36,7 +36,7 @@ Tests mirror these folders (`data/` has none). Scripts for users are in `tools/`
 ./build.sh                                    # release APK, offline (first time: ONLINE=1 ./build.sh)
 ./build.sh :app:testDebugUnitTest             # all unit tests; add --tests '*EdgeFinderTest*' for some
 tools/install.sh emulator-5580                # installs the APK that is there; does NOT rebuild
-tools/dev/round.sh -i emulator-5580 all emulator-5582 all    # installs, then 54 checks on each
+tools/dev/round.sh -i emulator-5580 all emulator-5582 all    # installs, then 64 checks on each
 adb shell am broadcast -a com.isa.framextv.DEBUG --es do state          # then read state.txt or logcat
 tools/reset-zoom.sh                           # rescue: the normal picture
 ```

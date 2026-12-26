@@ -63,6 +63,8 @@ if [ -n "${FRAMEX_APK_ON_DEVICE:-}" ] || [ -n "$installed" ]; then
   need_helper_apk
   if output="$(helper_run stop 2>&1)"; then
     say "The zoom is off and the helper has stopped."
+    helper_run kind-back >/dev/null 2>&1 ||
+      say "The picture type could not be put back. For every type again: adb shell settings put global are_user_disabled_hdr_formats_allowed 1, then restart the device."
   else
     say "The helper could not be stopped cleanly ($(helper_reason "$output")). It stops by itself once the app is gone."
   fi

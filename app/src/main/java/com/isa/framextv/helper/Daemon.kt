@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Process
 import android.os.SystemClock
 import android.system.Os
+import com.isa.framextv.core.PictureKind
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -100,6 +101,7 @@ internal class Daemon(private val usualPort: Int) {
         }
     }
     private val corners = CornerDesk { SystemClock.uptimeMillis() - lastHeard < Protocol.WATCHDOG_MS }
+    private val kinds = KindSwitch()
     private val apkPath = Apk.path()
 
     /** In the order they connected. Guarded by itself. */
@@ -316,6 +318,16 @@ internal class Daemon(private val usualPort: Int) {
         is Command.AlignMove -> corners.move(command.corners)
         Command.AlignClose -> corners.close()
         is Command.Shell -> command.task.run().line()
+        Command.KindNow -> "OK kind=${kinds.now()?.key ?: "other"}"
+        is Command.Kind -> {
+            val before = kinds.now()
+            kinds.turnTo(command.kind)
+            HelperLog.i("picture kind is now ${command.kind.key}")
+            // Before the answer: the app then opens this one again.
+            command.restart?.let { Exec.run("am", "force-stop", it) }
+            if (before != command.kind) startThread("framex-kind", VideoAppsEnd::endHidden)
+            "OK"
+        }
         // The reply promises the zoom is off, so take it off before answering.
         Command.Quit -> {
             takeZoomOff()
@@ -352,6 +364,10 @@ internal class Daemon(private val usualPort: Int) {
                 if (named != HelperPids(supervisor, self)) keepPidFile()
                 zoomer.confirmReset()?.let { HelperLog.w("cannot make sure the zoom is off: $it") }
                 if (ticks % APK_CHECK_TICKS == 0L && Apk.isGone(apkPath)) {
+                    // An update takes the APK away too. Only when the app has gone for good is its setting put back.
+                    if (VideoAppsEnd.isAppRemoved()) {
+                        runCatching { kinds.turnTo(PictureKind.DOLBY_VISION) }.onFailure { HelperLog.w("cannot put the picture kind back: $it") }
+                    }
                     finish(Exit.APK_GONE, "the app's APK is gone")
                 }
             } catch (t: Throwable) {

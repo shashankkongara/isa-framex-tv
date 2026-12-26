@@ -2,6 +2,7 @@ package com.isa.framextv.helper
 
 import android.os.Build
 import android.os.Process
+import com.isa.framextv.core.PictureKind
 import kotlin.system.exitProcess
 
 /**
@@ -24,6 +25,7 @@ import kotlin.system.exitProcess
  *   video <scale> [cx cy]             zoom only the film, through the projector's video chip
  *   reset                             back to the default projection
  *   stop                              stop a running helper and go back to the default projection
+ *   kind-back                         ask the apps for every kind of picture again, as before this app changed it
  *   media                             what is playing, as the app would be told
  *   setup                             run the first-run shell commands, as the app would ask
  *
@@ -37,12 +39,12 @@ object Main {
 
     private const val USAGE =
         "usage: daemon [port] | info | crop <scale> [cx cy] | oversize <scale> [cx cy] | " +
-            "stretch <sx> <sy> [cx cy] | video <scale> [cx cy] | reset | stop | media | setup"
+            "stretch <sx> <sy> [cx cy] | video <scale> [cx cy] | reset | stop | kind-back | media | setup"
 
     /** How long telling the app may take. */
     private const val TELL_MS = 5_000L
 
-    private val ONE_SHOTS = setOf("info", "crop", "oversize", "stretch", "video", "reset", "stop", "media", "setup")
+    private val ONE_SHOTS = setOf("info", "crop", "oversize", "stretch", "video", "reset", "stop", "kind-back", "media", "setup")
 
     /**
      * Words in the output of "info" and "stop" that the scripts in tools/ look for. They are
@@ -115,6 +117,7 @@ object Main {
                 // After the helper has gone, so that it cannot put its zoom back.
                 zoomer.resetNow().also { problem -> if (problem == null) tellAppZoomIsOff() }
             }
+            "kind-back" -> runCatching { KindSwitch().turnTo(PictureKind.DOLBY_VISION) }.exceptionOrNull()?.toString()
             "media" -> said(ShellTask.MEDIA.run())
             else -> said(ShellTask.SETUP.run())
         }

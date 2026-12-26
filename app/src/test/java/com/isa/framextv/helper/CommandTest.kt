@@ -1,6 +1,8 @@
 package com.isa.framextv.helper
 
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.Spot
+import com.isa.framextv.engine.HelperCommands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,6 +33,21 @@ class CommandTest {
             Command.Set("crop", Projector.Zoom(1.5f, 1.5f, 0.5f, 0.5f), 200),
             Command.parse("SET  crop 1.5   1.5 0.5 0.5\t200"),
         )
+    }
+
+    @Test
+    fun kindsOfPicture() {
+        assertEquals(Command.KindNow, Command.parse("KIND"))
+        for (kind in PictureKind.entries) {
+            assertEquals(Command.Kind(kind, null), Command.parse(HelperCommands.kind(kind)))
+            assertEquals(Command.Kind(kind, "com.netflix.ninja"), Command.parse(HelperCommands.kind(kind, "com.netflix.ninja")))
+        }
+        invalid("KIND HDR")
+        invalid("KIND hdr10")
+        invalid("KIND SDR com.netflix.ninja more")
+        assertEquals("not a known video app", invalid("KIND SDR com.android.settings"))
+        assertEquals("not a known video app", invalid("KIND SDR com.netflix.ninja;reboot"))
+        assertEquals("not a known video app", invalid("KIND SDR ${Protocol.PACKAGE}"))
     }
 
     @Test

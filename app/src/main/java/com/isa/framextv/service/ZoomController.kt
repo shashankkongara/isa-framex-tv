@@ -524,6 +524,17 @@ class ZoomController(
     /** The app in front, or null. */
     val frontPackage: String? get() = front.pkg
 
+    /** No film and no video app is on screen, nor waiting under a system page: the home screen or a settings page is. */
+    val isAtRest: Boolean get() = running && front.pkg != null && offLimits(front.pkg) && !away.isOn && !watch.playing
+
+    /** The zoom that anything drawn over the screen is under. */
+    val screenZoom: ZoomSpec get() = engines.screenZoom
+
+    fun nameOf(pkg: String): String = appName(pkg)
+
+    /** A line of another part of the service for the state dump. */
+    var alsoDescribe: () -> String? = { null }
+
     /** Everything the controller knows and why it decided what it did, one fact per line. */
     fun describe(): String {
         val now = SystemClock.uptimeMillis()
@@ -567,6 +578,7 @@ class ZoomController(
             "next check in ${v.recheckInMs} ms"
         lines += "buttons: last press ${if (lastKeyMs > 0) "${now - lastKeyMs} ms ago" else "never"}, panel open=$panelShowing, " +
             "comparing=$comparing, screen off=$screenOff"
+        alsoDescribe()?.let { lines += it }
         lines += "looks: wanted=${v.looking}, last=${lastLook.name}, screenshots while zoomed: " +
             EngineId.values().joinToString { id ->
                 val learned = when (settings.flag(SHOTS_FLAG + id.key)) {
