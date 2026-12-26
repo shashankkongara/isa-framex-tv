@@ -2,7 +2,10 @@
 <!-- The quick panel's background. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/hud_card_fill" />
+    <gradient
+        android:angle="270"
+        android:endColor="@color/hud_card_bottom"
+        android:startColor="@color/hud_card_top" />
     <stroke
         android:width="@dimen/hud_hairline"
         android:color="@color/hud_edge" />

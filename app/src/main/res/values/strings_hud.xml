@@ -19,8 +19,6 @@
     <string name="hud_zoom_auto">Auto</string>
     <!-- A size such as 110%. -->
     <string name="hud_percent">%1$d%%</string>
-    <!-- The size at which nothing of the film is cut off. -->
-    <string name="hud_size_whole">%1$d%% · all of it</string>
     <string name="hud_shape_crop">Crop</string>
     <string name="hud_shape_balanced">Balanced</string>
     <string name="hud_shape_stretch">Stretch</string>
@@ -46,6 +44,8 @@
 
     <!-- Quick panel: the hint in the last line, for the row the viewer is on. -->
     <string name="hud_hint_change">Left or right to change</string>
+    <!-- At the size at which nothing of the film is cut off. -->
+    <string name="hud_hint_size_whole">All of the film, nothing cut off</string>
     <string name="hud_hint_compare">OK to see the original</string>
     <string name="hud_hint_compare_end">OK to see the zoom again</string>
     <string name="hud_hint_reset">OK to undo all changes for this film and app</string>
@@ -71,7 +71,6 @@
     <!-- Shown once a film has been below 4K for a minute. -->
     <string name="hud_quality_note">This is what the app gives for this title or connection</string>
 
-    <!-- The marks beside a value that left and right can change. Not words, so not translated. -->
-    <string name="hud_arrow_left" translatable="false">&#8249;</string>
-    <string name="hud_arrow_right" translatable="false">&#8250;</string>
+    <!-- The remote's OK button, drawn as a key on the rows it works. The same in every language. -->
+    <string name="hud_key_ok" translatable="false">OK</string>
 </resources>

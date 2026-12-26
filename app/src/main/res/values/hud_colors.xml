@@ -1,16 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The card and the note: dark, and a little see-through so the film stays visible behind them. -->
-    <color name="hud_card_fill">#D9101318</color>
-    <color name="hud_pill_fill">#E0101318</color>
-    <!-- A thin light edge, so the dark card does not vanish in a dark scene. Also the dividing lines. -->
-    <color name="hud_edge">#3DFFFFFF</color>
+    <!-- The card: dark, and a touch lighter at the top. Only a hint of the film comes through, so
+         the words stay readable over a bright scene. -->
+    <color name="hud_card_top">#F01A2430</color>
+    <color name="hud_card_bottom">#F00C1116</color>
+    <color name="hud_pill_fill">#E80E1217</color>
+    <!-- A thin light edge, so the dark card does not vanish in a dark scene. -->
+    <color name="hud_edge">#33FFFFFF</color>
+    <!-- The lines between the groups of rows. -->
+    <color name="hud_divider">#24FFFFFF</color>
 
-    <color name="hud_text">#FFFFFFFF</color>
+    <color name="hud_text">#FFEEF2F6</color>
     <!-- For lines that matter less than the one above them. -->
-    <color name="hud_text_soft">#B8FFFFFF</color>
+    <color name="hud_text_soft">#FFAEB9C5</color>
 
     <!-- The row the viewer is on: a light bar with dark text, easy to find from across the room. -->
-    <color name="hud_row_fill">#F0FFFFFF</color>
-    <color name="hud_text_on_row">#FF101318</color>
+    <color name="hud_row_fill">#FFEEF2F6</color>
+    <color name="hud_text_on_row">#FF0E1217</color>
+
+    <!-- The film in the small drawing, from left to right as in the app's icon, and what of it is cut off. -->
+    <color name="hud_film_from">#FF4FC3F7</color>
+    <color name="hud_film_to">#FF2F8FE8</color>
+    <color name="hud_film_cut">#4D4FC3F7</color>
+
+    <!-- Scales and switches, and the same on the light bar. -->
+    <color name="hud_gauge">#FF4FC3F7</color>
+    <color name="hud_gauge_rest">#3DFFFFFF</color>
+    <color name="hud_gauge_on_row">#FF0A5AA8</color>
+    <color name="hud_gauge_rest_on_row">#400E1217</color>
+
+    <!-- The badge behind "4K Dolby Vision". -->
+    <color name="hud_badge_fill">#264FC3F7</color>
+    <color name="hud_badge_text">#FF9ADEFB</color>
 </resources>

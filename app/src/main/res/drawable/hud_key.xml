@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The remote's OK button, on the light bar of the row the viewer is on. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/hud_gauge_on_row" />
+    <corners android:radius="@dimen/hud_badge_corner" />
+</shape>

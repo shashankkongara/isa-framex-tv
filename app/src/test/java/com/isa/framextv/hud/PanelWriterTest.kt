@@ -97,6 +97,8 @@ class PanelWriterTest {
         assertEquals("Bars found: 4:3", write(panelState(detected = PictureRect.forAspect(Presets.FOUR_THREE, FRAME))).detection)
         assertEquals("No bars found", write(panelState(detected = PictureRect.FULL)).detection)
         assertNull(write(panelState(detected = null)).detection)
+        // Once zoomed there are none to be seen, and the zoom line names the shape.
+        assertNull(write(panelState(detected = SCOPE, zoom = zoomFor(ZoomChoice.Auto, detected = SCOPE))).detection)
     }
 
     @Test
@@ -150,7 +152,7 @@ class PanelWriterTest {
         fun row(prefs: ZoomPrefs) = write(panelState(prefs = prefs).copy(sizes = film)).row(PanelRow.SIZE)
         assertEquals("100%", row(ZoomPrefs()).value)
         assertEquals("110%", row(ZoomPrefs(extra = 1.1f)).value)
-        assertEquals("74% · all of it", row(ZoomPrefs(extra = 0.744f)).value)
+        assertEquals("74%", row(ZoomPrefs(extra = 0.744f)).value)
         assertEquals("73%", row(ZoomPrefs(extra = 0.73f)).value)
 
         // The arrows show which way there is still room to go.
@@ -163,6 +165,69 @@ class PanelWriterTest {
         assertEquals("200%", most.value)
         assertTrue(most.canGoLeft)
         assertFalse(most.canGoRight)
+    }
+
+    @Test
+    fun theLastLineSaysAtWhichSizeNothingIsCutOff() {
+        val film = SizeRange(whole = 0.744f, least = 0.5f)
+        fun hint(size: Float) = write(panelState(prefs = ZoomPrefs(extra = size)).copy(sizes = film), PanelRow.SIZE).footer
+        assertEquals("All of the film, nothing cut off", hint(0.744f))
+        assertEquals("Left or right to change", hint(0.73f))
+        assertEquals("Left or right to change", hint(1f))
+        // Also where the host has something to say, which it does all the time in an app without titles.
+        val state = panelState(prefs = ZoomPrefs(extra = 0.744f), notice = "No title known").copy(sizes = film)
+        assertEquals("All of the film, nothing cut off", write(state, PanelRow.SIZE).footer)
+        assertEquals("No title known", write(state, PanelRow.ZOOM).footer)
+    }
+
+    @Test
+    fun theScalesShowWhereTheirValueStands() {
+        fun scale(row: PanelRow, prefs: ZoomPrefs) =
+            write(panelState(prefs = prefs).copy(sizes = SizeRange(least = 0.5f))).row(row).gauge as Gauge.Scale
+
+        val untouched = scale(PanelRow.SIZE, ZoomPrefs())
+        assertEquals(untouched.home, untouched.at, 0f)
+        assertEquals(0f, scale(PanelRow.SIZE, ZoomPrefs(extra = 0.5f)).at, 0f)
+        assertEquals(1f, scale(PanelRow.SIZE, ZoomPrefs(extra = 2f)).at, 0f)
+
+        assertEquals(Gauge.Scale(0.5f, 0.5f), scale(PanelRow.MOVE, ZoomPrefs()))
+        // Right moves the picture up, so up is at the right end.
+        assertEquals(1f, scale(PanelRow.MOVE, ZoomPrefs(shiftY = 1f)).at, 0f)
+        assertEquals(0f, scale(PanelRow.MOVE, ZoomPrefs(shiftY = -1f)).at, 0f)
+    }
+
+    @Test
+    fun onlyRowsThatOkWorksShowTheOkKey() {
+        fun rows(state: PanelState) = write(state).rows.filter { it.takesOk }.map { it.row }
+        assertEquals(listOf(PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP), rows(panelState()))
+        // With nothing to reset, OK does nothing there.
+        assertEquals(listOf(PanelRow.COMPARE, PanelRow.OPEN_APP), rows(panelState().copy(isDefault = true)))
+    }
+
+    @Test
+    fun theDrawingShowsWhereTheFilmLies() {
+        fun film(choice: ZoomChoice = ZoomChoice.Auto, zoom: ZoomSpec = ZoomSpec.IDENTITY, detected: PictureRect? = SCOPE) =
+            write(panelState(choice = choice, zoom = zoom, detected = detected)).film
+
+        // As it came: the bars are there.
+        assertTrue(film()!!.closeTo(SCOPE, 0.001f))
+        // Zoomed: top and bottom reach the edges, and the sides hang over by the same amount.
+        val filled = film(zoom = zoomFor(ZoomChoice.Auto, detected = SCOPE))!!
+        assertEquals(0f, filled.top, 0.001f)
+        assertEquals(1f, filled.bottom, 0.001f)
+        assertEquals(-0.172f, filled.left, 0.001f)
+        assertEquals(1.172f, filled.right, 0.001f)
+        // Smaller than the screen, as only the video chip can.
+        assertTrue(film(zoom = ZoomSpec(size = 0.5f), detected = PictureRect.FULL)!!.closeTo(PictureRect(0.25f, 0.25f, 0.75f, 0.75f), 0.001f))
+        // A shape picked by hand counts where nothing could be measured. Without either, nobody knows.
+        assertTrue(film(choice = ZoomChoice.Aspect(2.39f), detected = null)!!.closeTo(SCOPE, 0.001f))
+        assertNull(film(detected = null))
+    }
+
+    @Test
+    fun theQualityLineComesApartAfterWhatThePictureIs() {
+        assertEquals("4K Dolby Vision" to "24 fps · 18 Mbit/s", qualityParts("4K Dolby Vision · 24 fps · 18 Mbit/s"))
+        assertEquals("Full HD" to null, qualityParts("Full HD"))
     }
 
     @Test

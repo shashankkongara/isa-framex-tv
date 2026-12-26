@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The right button changes the value beside this arrow. Only ever seen on the light bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M9.5,6L15.5,12L9.5,18"
+        android:strokeWidth="2.8"
+        android:strokeColor="@color/hud_gauge_on_row"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

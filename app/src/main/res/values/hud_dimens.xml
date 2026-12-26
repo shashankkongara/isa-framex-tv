@@ -1,19 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The quick panel's card: about a third of a TV screen, which is 960 dp wide. -->
-    <dimen name="hud_card_width">300dp</dimen>
-    <dimen name="hud_card_corner">14dp</dimen>
-    <dimen name="hud_card_pad_x">8dp</dimen>
+    <!-- The quick panel's card: a little over a third of a TV screen, which is 960 dp wide. All of
+         it has to fit into 486 dp of height, or the whole card is drawn smaller. -->
+    <dimen name="hud_card_width">356dp</dimen>
+    <dimen name="hud_card_corner">20dp</dimen>
+    <dimen name="hud_card_pad_x">10dp</dimen>
     <dimen name="hud_card_pad_top">14dp</dimen>
     <dimen name="hud_card_pad_bottom">12dp</dimen>
     <!-- How far text stands in from the card's padding; the selected row's bar fills this gap. -->
-    <dimen name="hud_text_inset">10dp</dimen>
+    <dimen name="hud_text_inset">12dp</dimen>
     <dimen name="hud_line_gap">3dp</dimen>
-    <dimen name="hud_divider_gap">8dp</dimen>
+    <dimen name="hud_header_gap">8dp</dimen>
+    <dimen name="hud_divider_gap">6dp</dimen>
     <dimen name="hud_hairline">1dp</dimen>
-    <dimen name="hud_row_height">36dp</dimen>
-    <dimen name="hud_row_corner">8dp</dimen>
-    <dimen name="hud_arrow_gap">6dp</dimen>
+    <dimen name="hud_row_height">32dp</dimen>
+    <dimen name="hud_row_corner">10dp</dimen>
+
+    <!-- The small drawing of the screen with the film on it. The room around the screen shows what
+         is cut off. -->
+    <dimen name="hud_sketch_width">112dp</dimen>
+    <dimen name="hud_sketch_height">64dp</dimen>
+    <dimen name="hud_sketch_screen_width">78dp</dimen>
+    <dimen name="hud_sketch_line">2dp</dimen>
+    <dimen name="hud_sketch_corner">4dp</dimen>
+    <dimen name="hud_sketch_gap">14dp</dimen>
+
+    <!-- A row's scale or switch, and the arrows on either side of its value. -->
+    <dimen name="hud_gauge_width">48dp</dimen>
+    <dimen name="hud_gauge_line">4dp</dimen>
+    <dimen name="hud_gauge_knob">12dp</dimen>
+    <dimen name="hud_switch_width">32dp</dimen>
+    <dimen name="hud_switch_height">18dp</dimen>
+    <dimen name="hud_arrow_size">18dp</dimen>
+    <dimen name="hud_arrow_gap">2dp</dimen>
+    <dimen name="hud_key_gap">10dp</dimen>
+
+    <dimen name="hud_badge_pad_x">8dp</dimen>
+    <dimen name="hud_badge_pad_y">3dp</dimen>
+    <dimen name="hud_badge_corner">6dp</dimen>
 
     <!-- Text a viewer can read from three metres away. -->
     <dimen name="hud_text_heading">20sp</dimen>
