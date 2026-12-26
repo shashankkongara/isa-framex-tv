@@ -71,10 +71,24 @@ class EarlyPathTest {
     /** The log tells of a Dolby Vision film's decoder and layer. */
     private fun opens(ordinary: Boolean = false): Boolean {
         early.note(StreamNote.DOLBY_DECODER)
+        if (!ordinary) early.note(StreamNote.DIRECT)
         now += 300
         val look = early.note(StreamNote.LAYER)
         if (ordinary) early.note(StreamNote.ORDINARY)
         return look
+    }
+
+    @Test
+    fun aFilmThatIsNotKnownToGoStraightToTheChipIsLeftAlone() {
+        early.watching = true
+        looks(400)
+        // The log lost the lines about its size and its kind of layer.
+        early.note(StreamNote.DOLBY_DECODER)
+        early.note(StreamNote.LAYER)
+        closeLooks(3_000)
+        early.coverWhenLate()
+        assertEquals(emptyList<String>(), done)
+        assertEquals(emptyList<Boolean>(), curtain)
     }
 
     @Test
@@ -311,6 +325,7 @@ class EarlyPathTest {
     @Test
     fun theProjectorsLogIsRead() {
         assertEquals(StreamNote.DOLBY_DECODER, StreamNote.read("find: name=c2.mtk.dvhe.stn.decoder.secure, key=c2"))
+        assertEquals(StreamNote.DIRECT, StreamNote.read("Configuring TUNNELED video playback."))
         assertEquals(null, StreamNote.read("find: name=c2.mtk.hevc.decoder.secure, key=c2"))
         assertEquals("too soon: the service still holds the film before", null, StreamNote.read("[createDispLink] str 96, layerId 597 in"))
         assertEquals(StreamNote.LAYER, StreamNote.read("[createDispLink] out"))

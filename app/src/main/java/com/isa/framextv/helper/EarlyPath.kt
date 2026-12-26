@@ -78,6 +78,10 @@ internal class EarlyPath(
     @Volatile
     private var ordinary = false
 
+    /** The film that comes next goes straight to the chip, see [StreamNote.DIRECT]. */
+    @Volatile
+    private var direct = false
+
     /** The film that is there, or about to be, was announced with a coarse picture, see [StreamNote.COARSE]. */
     @Volatile
     private var coarse = false
@@ -118,9 +122,11 @@ internal class EarlyPath(
         when (note) {
             StreamNote.DOLBY_DECODER -> {
                 decoderAt = now
+                direct = false
                 // What was said of the stream before, a preview maybe, is not about this film.
                 coarse = false
             }
+            StreamNote.DIRECT -> direct = true
             StreamNote.LAYER -> {
                 val dolby = decoderAt != NEVER && now - decoderAt < LAYER_WITHIN_MS
                 decoderAt = NEVER
@@ -130,7 +136,10 @@ internal class EarlyPath(
                 missed = false
                 if (!dolby || !watching) return false
                 takenAt = NEVER
-                ordinary = false
+                // Lines of the log get lost when the projector writes many at once (seen). Only a film that is
+                // known to go straight to the chip is touched: in doubt it is left alone, which is always right.
+                ordinary = !direct
+                direct = false
                 catching = now
                 layerAt = now
                 return true

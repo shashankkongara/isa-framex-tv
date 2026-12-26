@@ -5,6 +5,9 @@ internal enum class StreamNote {
     /** An app has made a decoder for Dolby Vision: the next layer is such a film. */
     DOLBY_DECODER,
 
+    /** The app has its film sent straight from the decoder to the chip (Netflix). Said before the layer is there. */
+    DIRECT,
+
     /** The film's layer is there, and its link to the picture chip is made. */
     LAYER,
 
@@ -36,13 +39,14 @@ internal enum class StreamNote {
     companion object {
         /** The parts of the system that say so. */
         val TAGS = listOf(
-            "C2MtkComponentStore:D", "DispService:D", "DispLinkRender:I", "DispLink:I", "hwcomposer:I", "HISMW@eventhandler:D",
+            "C2MtkComponentStore:D", "DispService:D", "DispLinkRender:I", "DispLink:I", "hwcomposer:I", "HISMW@eventhandler:D", "CCodec:I",
         )
         private val SIZE = Regex("""timing change: (\d+)\*(\d+) """)
 
         /** Reads one line without its tag, or returns null when it is about something else. */
         fun read(line: String): StreamNote? = when {
             line.startsWith("find: name=c2.mtk.dvhe") -> DOLBY_DECODER
+            line.startsWith("Configuring TUNNELED video") -> DIRECT
             // Not the line that begins the layer: for a few thousandths of a second after that one the
             // projector's service still holds the film before, and an order would go to that (measured).
             line == "[createDispLink] out" -> LAYER
