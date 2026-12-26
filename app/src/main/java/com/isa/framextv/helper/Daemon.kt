@@ -11,6 +11,9 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 
 /** Opens the door the app knocks on. */
 internal object Doorway {
@@ -80,6 +83,7 @@ internal class Daemon(private val usualPort: Int) {
         stream = path::stream,
         isFast = path::isOn,
         turnOn = { path.turn(true) },
+        catchStart = path::catchStart,
         isHeld = { path.isHeld },
         prepare = path::prepare,
         release = path::release,
@@ -87,6 +91,14 @@ internal class Daemon(private val usualPort: Int) {
         opening = opening::set,
         nowMs = SystemClock::uptimeMillis,
     )
+    private val earlyBell = Semaphore(0)
+    private val lateness = Executors.newSingleThreadScheduledExecutor { Thread(it, "framex-late").apply { isDaemon = true } }
+    private val streamLog = StreamLog { note ->
+        if (early.note(note)) {
+            earlyBell.release()
+            lateness.schedule({ runCatching { early.coverWhenLate() } }, EarlyPath.LATE_MS, TimeUnit.MILLISECONDS)
+        }
+    }
     private val corners = CornerDesk { SystemClock.uptimeMillis() - lastHeard < Protocol.WATCHDOG_MS }
     private val apkPath = Apk.path()
 
@@ -137,7 +149,11 @@ internal class Daemon(private val usualPort: Int) {
         startThread("framex-early") { 
             // A helper that was killed cannot give the path back. The projector would keep it for every film.
             runCatching { path.release() }.onFailure { HelperLog.w("cannot give the picture path back: $it") }
-            while (pause(early.paceMs())) early.look()
+            while (true) {
+                // Rings when a film's layer appears.
+                earlyBell.tryAcquire(early.paceMs(), TimeUnit.MILLISECONDS)
+                early.look()
+            }
         }
         announce()
         HelperLog.i("listening on 127.0.0.1:$port pid=$self sdk=${Build.VERSION.SDK_INT}")
@@ -209,7 +225,10 @@ internal class Daemon(private val usualPort: Int) {
             clients.none { it.trusted }
         }
         // Without the app nobody knows whether the next film should have it. It says so again when it is back.
-        if (appLeft) early.watching = false
+        if (appLeft) {
+            early.watching = false
+            streamLog.follow(false)
+        }
         runCatching { client.socket.close() }
     }
 
@@ -281,6 +300,7 @@ internal class Daemon(private val usualPort: Int) {
         is Command.PathNews -> "OK opening=${if (opening.await(command.known, NEWS_MS)) 1 else 0}"
         is Command.PathWatch -> {
             early.watching = command.on
+            streamLog.follow(command.on)
             "OK"
         }
         is Command.Path -> {

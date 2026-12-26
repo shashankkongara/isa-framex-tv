@@ -103,6 +103,14 @@ class VideoZoomTest {
     }
 
     @Test
+    fun theHairCanBeTakenOffAheadOfTheFirstPicture() {
+        chip.playing = false
+        assertEquals(false, film.brim(true))
+        assertEquals(true, film.brim(true, ahead = true))
+        assertEquals(listOf(FilmRegion.BRIM), chip.asked)
+    }
+
+    @Test
     fun aFilmThatComesBackIsEnlargedAtItsFirstSight() {
         film.set(scope)
         chip.playing = false

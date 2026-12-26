@@ -356,16 +356,20 @@ internal class VideoZoom(
     /**
      * On its fast picture path the projector goes dark for a moment (0.15 s, measured) whenever a film
      * begins to be enlarged or ceases to be. With [on] a film at its normal size is shown without its
-     * outermost hair from now on, so that it neither begins nor ceases. Throws when the chip cannot be asked.
+     * outermost hair from now on, so that it neither begins nor ceases. Returns false when there was no film
+     * to do it to. With [ahead] the film's layer is there but no picture yet: the chip then says that no
+     * film runs, but takes the region for the one that comes (measured). Throws when the chip cannot be asked.
      */
-    fun brim(on: Boolean): Unit = synchronized(lock) {
+    fun brim(on: Boolean, ahead: Boolean = false): Boolean = synchronized(lock) {
         normal = if (on) FilmRegion.BRIM else FilmRegion.WHOLE
-        if (!on || !target.isIdentity || gliding) return
+        if (!on || !target.isIdentity || gliding) return true
         // The last film ended before it could be put back. This one shows at once that nothing is left to do.
         if (owed) putBack()
-        if (owed) return
-        val now = chip.region() ?: return
-        if (now == FilmRegion.WHOLE) chip.show(normal)
+        if (owed) return false
+        val now = chip.region()
+        if (now == null && !ahead) return false
+        if (now == null || now == FilmRegion.WHOLE) chip.show(normal)
+        true
     }
 
     /** Ends a glide that is under way, where it is. Whoever calls this knows what comes next. */
@@ -630,7 +634,7 @@ internal class Zoomer(
     fun filmPaceMs(): Long = film.paceMs()
 
     /** Keeps the film from ever beginning to be enlarged, for the fast picture path. See [VideoZoom.brim]. */
-    fun brimFilm(on: Boolean) = film.brim(on)
+    fun brimFilm(on: Boolean, ahead: Boolean) = film.brim(on, ahead)
 
     /** Makes sure, now and then, that a zoom that was taken off is really off. */
     fun confirmReset(): String? = display.confirmReset() ?: film.settle()

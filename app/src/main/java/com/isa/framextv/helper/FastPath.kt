@@ -46,6 +46,21 @@ internal class FastPath(
     fun prepare() = timed(::hold)
 
     /**
+     * Asks for the path without looking first, for the first moments of a film, when the service does not
+     * know its kind yet. Returns whether the projector took it: it cannot before the film's layer is there,
+     * and [isOn] then still tells of the last film. May take a second, while the service is busy with the
+     * film's start. Throws like [turn].
+     */
+    fun catchStart(): Boolean {
+        var taken = false
+        timed {
+            hold()
+            taken = ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, 1), 1)[0] == 0
+        }
+        return taken
+    }
+
+    /**
      * Gives the projector its own way back, if it was taken from here: it then chooses the path by the
      * picture mode. For the end of a film. Throws like [turn].
      */

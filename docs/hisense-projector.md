@@ -558,9 +558,14 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
   enlarged ("Crop status change in game mode"). So the helper (`EarlyPath`) takes the hold when a video app comes to the front, and in the first moments of
   a Dolby Vision film takes a hair of 0.2 % off the left and right (`FilmRegion.BRIM`), so that the film counts as enlarged from the start, and
   switches the path. Measured in both apps: a last dark moment ends 2 to 2.3 s after the first picture, and none comes later.
-  That one cannot be avoided: the projector takes the path only once the film's first picture is there. So the app draws a black curtain
-  (`hud/Curtain.kt`) from the stream's first sight until 0.7 s after the path is on, and the picture appears once. Measured in six starts: it
-  closed 0.03 to 0.13 s before the picture in five, and 0.06 s after it in one, before the helper looked every 60 ms while it waits for a film.
+  That one is avoided since 26 December 2026 (UTC) by being early enough. If the path is on between the film's layer (`createDispLink` in the
+  projector's log) and its first picture, both changes fall into the projector's own dark start. The log says so in time (`helper/StreamLog.kt`):
+  a decoder `c2.mtk.dvhe...` announces the film, the layer follows. `EarlyPath` then sends 415(2,1) blindly; its result is 0 only when it was
+  taken, while 465 still answers for the last film. Netflix leaves seconds: one dark moment of 0.4 s, nothing else, in 3 of 3 starts. Disney+
+  shows its picture 0.4 s after the layer, and just then the maker's service adjusts laser and colours under a lock, for up to a second. When the
+  path is not on 0.13 s after the layer, the app shows a loading ring on black (`hud/Curtain.kt`) until the picture has come to stay. Measured in
+  Disney+: 6 starts, the picture came once in all, 0.8 to 1.7 s after the layer; in one no ring was needed. The hair (`BRIM`) is set right
+  after the path, before the service admits that a film runs; otherwise the first zoom costs 0.15 s.
 - **The picture menu over a film** (`PictureActivity`) leaves the film running, and the region too. The full settings page ends Disney+'s stream.
   `service/Away.kt` leaves the zoom alone meanwhile. Measured in both apps: two mode changes through the open menu, no change of the
   region and no dark moment. (The mode itself was set by call 36 with the menu open, not by pressing its buttons.)
@@ -576,7 +581,7 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
 - **Second way, not used:** Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+
   sent 4K HDR10+ and Netflix 4K HDR10, and no shade was seen. Measured again on 25 December 2026: one start in each app,
   Disney+ sharpening twice, and in Netflix four mode changes with the menu open. Only the projector's own dark start was there, and the region stayed.
-- **The path's own dark moment cannot be avoided in Dolby Vision (tried):** each new film layer starts as `MODE_MEMC`, also when the path was left
+- **What does not spare the dark moment (tried):** each new film layer starts as `MODE_MEMC`, also when the path was left
   on after the film before it, and also with motion smoothing off (53).
 - Tried without success: motion smoothing off (53), `setAutoLowLatencyMode`, the look alone through IPq 92 (sent in the wrong form). Read, and ruled out:
   cropping in the output stage with `IDispLink.setWinToRender`; the crop it prints never reaches the chip.

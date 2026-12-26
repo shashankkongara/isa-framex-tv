@@ -23,6 +23,10 @@ class EarlyPathTest {
     private var prepared = 0
     private var held = false
 
+    /** How long the projector's service takes for a call, and from when on it takes the path. */
+    private var slowness = 0L
+    private var layerReady = 0L
+
     private val early = EarlyPath(
         stream = { if (broken) error("busy") else stream },
         isFast = { fast },
@@ -30,6 +34,12 @@ class EarlyPathTest {
             done += "path"
             held = true
             if (takesBack > 0) takesBack-- else fast = true
+        },
+        catchStart = {
+            done += "caught"
+            held = true
+            now += slowness
+            (now >= layerReady).also { if (it) fast = true }
         },
         isHeld = { held },
         prepare = {
@@ -41,7 +51,7 @@ class EarlyPathTest {
             done += "given back"
             held = false
         },
-        brim = { on -> (if (on) "hair" else "whole").let { if (done.lastOrNull() != it && !(on && "hair" in done)) done += it } },
+        brim = { on, _ -> (if (on) "hair" else "whole").let { if (done.lastOrNull() != it && !(on && "hair" in done)) done += it }; true },
         opening = { curtain += it },
         nowMs = { now },
     )
@@ -69,6 +79,108 @@ class EarlyPathTest {
         looks(200)
         assertEquals(listOf("hair", "path"), done)
         assertEquals(true, fast)
+    }
+
+    private fun closeLooks(ms: Long) {
+        val end = now + ms
+        while (now < end) {
+            early.look()
+            now += early.paceMs()
+        }
+    }
+
+    /** The log speaks of a Dolby Vision film: its decoder, and its layer [later]. */
+    private fun opens(later: Long = 100): Boolean {
+        early.note(StreamNote.DOLBY_DECODER)
+        closeLooks(later)
+        early.note(StreamNote.DARK)
+        return early.note(StreamNote.LAYER)
+    }
+
+    @Test
+    fun aStartThatIsCaughtInTimeNeedsNoCurtain() {
+        early.watching = true
+        looks(400)
+        assertTrue(opens())
+        layerReady = now + 20
+        closeLooks(EarlyPath.LATE_MS)
+        early.coverWhenLate()
+        early.note(StreamNote.PICTURE)
+        // Netflix: the film's kind is known seconds later.
+        closeLooks(5_000)
+        stream = 4
+        fast = false
+        closeLooks(10_000)
+        assertEquals(emptyList<Boolean>(), curtain)
+        assertEquals("the hair right after, and nothing twice", listOf("caught", "hair"), done.distinct())
+        stream = null
+        closeLooks(3_000)
+        assertEquals("given back", done.last())
+    }
+
+    @Test
+    fun aStartThatIsCaughtLateIsCoveredUntilThePictureStays() {
+        early.watching = true
+        looks(400)
+        opens()
+        // The service is busy: the call waits, and the timer closes the curtain meanwhile.
+        early.coverWhenLate()
+        assertEquals(listOf(true), curtain)
+        early.note(StreamNote.PICTURE)
+        slowness = 700
+        early.look()
+        slowness = 0
+        early.look()
+        assertEquals("the picture will go dark once more", listOf(true), curtain)
+        early.note(StreamNote.DARK)
+        closeLooks(400)
+        assertEquals(listOf(true), curtain)
+        early.note(StreamNote.PICTURE)
+        closeLooks(EarlyPath.STEADY_MS + 50)
+        assertEquals(listOf(true, false), curtain)
+    }
+
+    @Test
+    fun theCurtainNeverStaysClosed() {
+        early.watching = true
+        looks(400)
+        opens()
+        layerReady = Long.MAX_VALUE
+        early.coverWhenLate()
+        closeLooks(EarlyPath.CATCH_MS + 200)
+        assertEquals(listOf(true, false), curtain)
+    }
+
+    @Test
+    fun otherLayersAreLeftAlone() {
+        early.watching = true
+        looks(400)
+        assertEquals("a trailer", false, early.note(StreamNote.LAYER))
+        early.watching = false
+        assertEquals("not a video app", false, opens())
+        early.coverWhenLate()
+        assertEquals(emptyList<String>(), done)
+        assertEquals(emptyList<Boolean>(), curtain)
+    }
+
+    @Test
+    fun aPathThatWasCaughtForNothingIsGivenBack() {
+        early.watching = true
+        looks(400)
+        opens()
+        closeLooks(EarlyPath.FILM_WITHIN_MS + EarlyPath.END_MS + 1_000)
+        assertEquals("given back", done.last())
+    }
+
+    @Test
+    fun theProjectorsLogIsRead() {
+        assertEquals(StreamNote.DOLBY_DECODER, StreamNote.read("find: name=c2.mtk.dvhe.stn.decoder.secure, key=c2"))
+        assertEquals(null, StreamNote.read("find: name=c2.mtk.hevc.decoder.secure, key=c2"))
+        assertEquals(StreamNote.LAYER, StreamNote.read("[createDispLink] str 96, layerId 597 in"))
+        assertEquals(null, StreamNote.read("[createDispLink] out"))
+        assertEquals(StreamNote.DARK, StreamNote.read("[96] [setMute] 0 -> 1"))
+        assertEquals(StreamNote.PICTURE, StreamNote.read("[96] [setMute] 1 -> 0"))
+        assertEquals(null, StreamNote.read("[96] [setMute] 1 -> 1"))
     }
 
     @Test
