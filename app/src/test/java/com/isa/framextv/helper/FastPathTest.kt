@@ -14,6 +14,9 @@ class FastPathTest {
     private var signalDolby = 1
     private var mode = 0
     private var fast = 0
+
+    /** What the second call says, when it still tells of the last stream. */
+    private var real: Int? = null
     private var takes = true
     private val writes = ArrayList<List<Int>>()
 
@@ -23,9 +26,16 @@ class FastPathTest {
             SignalReader.SIGNAL_IS_DOLBY -> intArrayOf(0, signalDolby)
             FastPath.READ_MODE -> intArrayOf(0, mode)
             FastPath.IS_FAST -> intArrayOf(0, fast)
+            FastPath.GET_ITEM -> {
+                assertEquals(listOf(FastPath.ITEM_FAST_PATH), arguments.toList())
+                intArrayOf(0, real ?: fast)
+            }
             FastPath.SET_ITEM -> {
                 writes += arguments.toList()
-                if (takes) fast = arguments[1]
+                if (takes) {
+                    fast = arguments[1]
+                    real = null
+                }
                 intArrayOf(0)
             }
             else -> throw AssertionError("call $call must not be made")
@@ -39,6 +49,16 @@ class FastPathTest {
         path.turn(false)
         assertEquals(listOf(listOf(FastPath.ITEM_FAST_PATH, 1), listOf(FastPath.ITEM_FAST_PATH, 0)), writes)
         assertEquals("the viewer's mode stays", 0, mode)
+    }
+
+    @Test
+    fun aReportAboutTheLastStreamIsNotBelieved() {
+        fast = 1
+        real = 0
+        assertEquals(false, path.isOn())
+        path.turn(true)
+        assertEquals(listOf(listOf(FastPath.ITEM_FAST_PATH, 1)), writes)
+        assertEquals(true, path.isOn())
     }
 
     @Test

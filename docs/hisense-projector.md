@@ -187,7 +187,8 @@ its spelling.
 | 4, 5 | `setOverscanEnable`, `getOverscanEnable` | one number / none | none / ret, value | not tried |
 | 257, 258, 262, 263, 265, 267 | `getSignalDRType`, `getSignalRatio`, `getSignalCodecType`, `getSignalColorSpace`, `getSignalIsUHD`, `getSignalFrameDelay` | none | ret, value (258: two values) | not tried |
 | 415 | `setItemValue` | item, value | one number | **used**, only item 2: the fast picture path |
-| 465 | `isGame` | none | ret, 0 or 1 | **used**: whether that path is on |
+| 416 | `getItemValue` | item | ret, value | **used**, only item 2: whether that path is on |
+| 465 | `isGame` | none | ret, 0 or 1 | **used**: the same, see below |
 | 409 | `getItemData` | number of an item | ret, list | not tried. Read: item 32 gives the darkest and brightest value of the whole screen, item 29 a map of the backlight zones |
 | 428, 494 | `ItemInOut`, `getItemTable` | several | several | not tried. Read: nothing that measures a picture |
 
@@ -547,21 +548,27 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
 - **What removes it (measured):** the fast picture path (`PQ::setMode ... bIsLowLatency:1`, `MODE_NONMEMC` in the log). The picture mode Game
   brings it, but **call 415 `setItemValue(2, 1)` switches it alone**: Bright, Dark and Custom stay as they are, the strips are gone, and
   points inside changed by 5 % at most. `setItemValue(2, 0)` goes back. Write no other item.
-- **Call 465 `isGame`** says whether the path is on. A new stream and every change of the picture mode end it. Nothing is stored.
+- **Whether it is on:** 465 `isGame` and 416 `getItemValue(2)` must both say 1. After a new stream each of them can still tell of the last one.
+  A new stream and every change of the picture mode end the path. Nothing is stored.
+- **When it blinks:** switching the path darkens the screen for 0.2 to 0.4 s. On the path the screen also goes dark for 0.15 s when a film begins or ceases to
+  be enlarged ("Crop status change in game mode"). So the helper (`EarlyPath`) acts in the first moments of each stream, together with the
+  projector's own start: it takes a hair of 0.2 % off the left and right (`FilmRegion.BRIM`), so that the film counts as enlarged from the
+  start, and then switches the path. Measured: Netflix has all dark moments within 2.3 s of the first picture and the zoom comes about 6 s later
+  without one. Disney+ starts small and sharpens after about 15 s; the projector goes dark then by itself, and the path is back in 0.7 s.
+- A hair at the top and bottom as well moved the lower bar by half a percent, and the bars were no longer found.
 - **Price (log):** motion smoothing and noise reduction rest while it is on. A film in Disney+ had no pause over 75 ms in 30 s.
 - **Never change path or mode while a film is paused, or just before a pause:** the frozen picture then jumps between two pictures, seen as
   heavy flicker (one point between 195 and 382). Playing on for a few seconds ends it. Pausing later, with the path on, was steady.
-- What the app does: `PATH FAST` while a Dolby Vision film is enlarged, only when the film has played and the remote has rested for 5 s and the zoom
-  has stood still for 2 s; at most one order in 10 s and ten in 10 minutes. Off with "No shade in Dolby Vision films" in the zoom settings.
-  When: `service/DolbyKeeper.kt`; calls: `helper/FastPath.kt`. On the projector it came on by itself in both apps and came back
-  4 to 7 s after a change of the mode by hand.
+- What the app does later: if the path is lost while the film goes on, as after a change of the picture mode, `DolbyKeeper` puts it back, only when the
+  film has played and the remote has rested for 5 s and the zoom has stood still for 2 s; at most one order in 10 s and ten in 10 minutes. Off
+  with "No shade in Dolby Vision films" in the zoom settings. The calls are in `helper/FastPath.kt`.
 - **Second way, not used:** Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+
   sent 4K HDR10+ and Netflix 4K HDR10, and no shade was seen.
 - Tried without success: motion smoothing off (53), `setAutoLowLatencyMode`, the look alone through IPq 92 (sent in the wrong form). Read, and ruled out:
   cropping in the output stage with `IDispLink.setWinToRender`; the crop it prints never reaches the chip.
 - Do not ask `Look.ZOOMED` whether a film is enlarged by the video chip: the screen looks CLEAN then.
 - Calls 10 and 11 set and read the laser's light, 36 and 37 the picture mode (Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game), 512 and 513 the
-  screen size (2 is 100, 4 is 120), 515 and 516 the screen type (2 Daylight, 0 Cinema; needs a restart). The app uses only 465 and 37, to read.
+  screen size (2 is 100, 4 is 120), 515 and 516 the screen type (2 Daylight, 0 Cinema; needs a restart). The app only reads 37 of these.
 
 ## Open questions
 

@@ -3,8 +3,8 @@ package com.isa.framextv.service
 /**
  * Keeps enlarged Dolby Vision films on the projector's fast picture path, through the helper, because
  * on the usual one a shade stays where the black bars were. The viewer's picture mode is not touched.
- * The projector leaves the path whenever a stream begins anew or the picture mode is changed, so
- * this looks again and again. Main thread.
+ * The helper turns the path on when a film begins (EarlyPath). The projector leaves it when the
+ * picture mode is changed, and now and then when a stream begins anew; this puts it back. Main thread.
  *
  * A change on a paused film, or just before a pause, makes the projector flicker until the film
  * plays again (measured). So nothing is changed until the film has been playing, the zoom has stood
@@ -35,11 +35,12 @@ internal class DolbyKeeper(
     private var failures = 0
     private val turns = ArrayDeque<Long>()
 
-    /** The path was turned on from here. Only then is it turned off again. */
+    /** The path was on while this was wanted. Only then is it turned off again; the helper leaves a viewer's own Game alone. */
     private var ours = false
 
     /** A Dolby Vision film plays now. */
     fun filmPlays(now: Moment) {
+        if (isOn() && now.fast == true) ours = true
         if (waiting || failures >= MAX_FAILURES) return
         while (turns.isNotEmpty() && now.nowMs - turns.first() > TURNS_WITHIN_MS) turns.removeFirst()
         if (turns.size >= MAX_TURNS || turns.lastOrNull()?.let { now.nowMs - it < GAP_MS } == true) return

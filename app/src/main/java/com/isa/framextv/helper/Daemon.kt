@@ -71,8 +71,15 @@ internal class Daemon(private val usualPort: Int) {
     private val token = newToken()
     private val zoomer = Zoomer()
     private val meter = SpotMeter()
-    private val signal = PatientSignal()
     private val path = FastPath(ask = HisenseChip::ask)
+    private val signal = PatientSignal(SignalReader(path::isOn, HisenseChip::read))
+    private val early = EarlyPath(
+        stream = path::stream,
+        isFast = path::isOn,
+        turnOn = { path.turn(true) },
+        brim = zoomer::brimFilm,
+        nowMs = SystemClock::uptimeMillis,
+    )
     private val corners = CornerDesk { SystemClock.uptimeMillis() - lastHeard < Protocol.WATCHDOG_MS }
     private val apkPath = Apk.path()
 
@@ -120,6 +127,7 @@ internal class Daemon(private val usualPort: Int) {
         zoomer.resetNow()?.let { HelperLog.w("cannot start from a clean picture: $it") }
         startThread("framex-watchdog", ::watchdog)
         startThread("framex-film") { while (pause(zoomer.filmPaceMs())) zoomer.mindFilm() }
+        startThread("framex-early") { while (pause(EarlyPath.PACE_MS)) early.look() }
         announce()
         HelperLog.i("listening on 127.0.0.1:$port pid=$self sdk=${Build.VERSION.SDK_INT}")
         println("OK helper listening on 127.0.0.1:$port pid=$self")
@@ -185,7 +193,12 @@ internal class Daemon(private val usualPort: Int) {
     }
 
     private fun leave(client: Client) {
-        synchronized(clients) { clients.remove(client) }
+        val appLeft = synchronized(clients) {
+            clients.remove(client)
+            clients.none { it.trusted }
+        }
+        // Without the app nobody knows whether this is still wanted. It says so again when it is back.
+        if (appLeft) early.watching = false
         runCatching { client.socket.close() }
     }
 
@@ -254,6 +267,10 @@ internal class Daemon(private val usualPort: Int) {
             "OK film=${if (runs) 1 else 0} lost=${zoomer.filmLosses}" + if (runs) FilmFacts.write(signal.picture()) else ""
         }
         is Command.Spots -> meter.measure(command.spots).joinToString(" ", prefix = "OK ")
+        is Command.PathWatch -> {
+            early.watching = command.on
+            "OK"
+        }
         is Command.Path -> {
             path.turn(command.fast)
             "OK"

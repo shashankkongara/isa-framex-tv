@@ -41,18 +41,33 @@ internal class FastPath(
         }
     }
 
-    private fun change(on: Boolean) {
-        check(read(SignalReader.IS_DOLBY) == 1 && read(SignalReader.SIGNAL_IS_DOLBY) == 1) { "no Dolby Vision film" }
-        val wanted = if (on) 1 else 0
-        if (read(IS_FAST) == wanted) return
-        // The mode Game needs the path. A viewer who picked it keeps it.
-        if (!on && read(READ_MODE) == GAME) return
-        ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, wanted), 1)
-        check(read(IS_FAST) == wanted) { "the picture path was not taken" }
+    /** Whether a Dolby Vision film runs now. Asks at once, on the caller's thread; throws when it cannot. */
+    fun hasFilm(): Boolean = read(SignalReader.IS_DOLBY) == 1 && read(SignalReader.SIGNAL_IS_DOLBY) == 1
+
+    /** The size of the Dolby Vision film that runs now, as one number, or null when none does. Asks at once; throws when it cannot. */
+    fun stream(): Int? {
+        if (!hasFilm()) return null
+        val format = ask(SignalReader.VIDEO_FORMAT, intArrayOf(), 5)
+        return if (format[0] == 0 && format[1] > 0) format[1] * 10_000 + format[2] else null
     }
 
-    private fun read(call: Int): Int {
-        val answer = ask(call, intArrayOf(), 2)
+    /**
+     * Whether the path is on. Asks at once, on the caller's thread; throws when it cannot. After a new
+     * stream each of the two calls can for a while tell of the last one (measured), so both must say yes.
+     */
+    fun isOn(): Boolean = read(IS_FAST) == 1 && read(GET_ITEM, ITEM_FAST_PATH) == 1
+
+    private fun change(on: Boolean) {
+        check(hasFilm()) { "no Dolby Vision film" }
+        if (isOn() == on) return
+        // The mode Game needs the path. A viewer who picked it keeps it.
+        if (!on && read(READ_MODE) == GAME) return
+        ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, if (on) 1 else 0), 1)
+        check(isOn() == on) { "the picture path was not taken" }
+    }
+
+    private fun read(call: Int, vararg arguments: Int): Int {
+        val answer = ask(call, arguments, 2)
         check(answer[0] == 0) { "call $call failed" }
         return answer[1]
     }
@@ -61,6 +76,9 @@ internal class FastPath(
         /** setItemValue, and the item that the mode Game switches too. No other item may be written. */
         const val SET_ITEM = 415
         const val ITEM_FAST_PATH = 2
+
+        /** getItemValue. */
+        const val GET_ITEM = 416
 
         /** isGame: 1 while the fast path is on, whatever the picture mode. */
         const val IS_FAST = 465

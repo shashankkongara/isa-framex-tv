@@ -13,7 +13,8 @@ class FilmFactsTest {
 
     /** What the maker's service answers to each call. A call that is not here fails. */
     private val answers = HashMap<Int, IntArray>()
-    private val reader = SignalReader { call, _ -> answers[call] ?: throw IllegalStateException("no such call") }
+    private var fast: () -> Boolean? = { null }
+    private val reader = SignalReader({ fast() }) { call, _ -> answers[call] ?: throw IllegalStateException("no such call") }
 
     private fun kinds(dolby: Int, signalDolby: Int, hdr: Int, plus: Int) {
         answers[SignalReader.IS_DOLBY] = intArrayOf(0, dolby)
@@ -42,13 +43,13 @@ class FilmFactsTest {
     @Test
     fun thePathIsOnlyAskedForWithDolbyVision() {
         format(0, 3840, 2160, 24, 1)
-        answers[FastPath.IS_FAST] = intArrayOf(0, 1)
+        fast = { true }
         kinds(1, 1, 1, 0)
         assertEquals(true, reader.picture()!!.fastPath)
         kinds(0, 0, 1, 0)
         assertNull(reader.picture()!!.fastPath)
         kinds(1, 1, 1, 0)
-        answers[FastPath.IS_FAST] = intArrayOf(-1, 1)
+        fast = { error("busy") }
         assertNull(reader.picture()!!.fastPath)
     }
 

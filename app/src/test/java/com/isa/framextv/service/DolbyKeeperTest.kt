@@ -47,12 +47,19 @@ class DolbyKeeperTest {
         keeper.filmPlays(at(0, fast = true))
         assertEquals("the viewer's own mode Game", emptyList<Boolean>(), orders)
         on = true
-        keeper.filmPlays(at(20_000))
+        keeper.filmPlays(at(10_000, fast = true))
+        on = false
+        keeper.filmPlays(at(12_000, fast = true))
+        assertEquals("turned on by the helper", listOf(false), orders)
+        answer!!(true)
+        orders.clear()
+        on = true
+        keeper.filmPlays(at(30_000))
         answer!!(true)
         on = false
-        keeper.filmPlays(at(40_000, fast = true).copy(zoomedForMs = null))
+        keeper.filmPlays(at(50_000, fast = true).copy(zoomedForMs = null))
         answer!!(true)
-        keeper.filmPlays(at(60_000, fast = true))
+        keeper.filmPlays(at(70_000, fast = true))
         assertEquals(listOf(true, false), orders)
     }
 

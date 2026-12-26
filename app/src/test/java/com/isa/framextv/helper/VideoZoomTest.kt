@@ -68,6 +68,41 @@ class VideoZoomTest {
     }
 
     @Test
+    fun aHairIsLeftOutWhileThatIsWanted() {
+        film.brim(true)
+        assertTrue(chip.shown != FilmRegion.WHOLE)
+        assertTrue("nobody sees it", chip.shown.closeTo(FilmRegion.WHOLE))
+        assertFalse(film.isZoomed)
+        val asked = chip.asked.size
+        film.brim(true)
+        assertEquals("only once", asked, chip.asked.size)
+        film.set(scope)
+        film.brim(true)
+        assertTrue("a zoom is not disturbed", chip.shown.closeTo(middle))
+        film.reset()
+        assertTrue(chip.shown != FilmRegion.WHOLE)
+        assertTrue(chip.shown.closeTo(FilmRegion.WHOLE))
+        assertFalse(mark.isSet)
+        // The next film is whole by itself, and a zoom that ends then shows all of it.
+        film.brim(false)
+        film.set(scope)
+        film.reset()
+        assertEquals(FilmRegion.WHOLE, chip.shown)
+    }
+
+    @Test
+    fun theNextFilmGetsTheHairAlsoWhenTheLastOneEndedEnlarged() {
+        film.set(scope)
+        chip.playing = false
+        film.reset()
+        chip.shown = FilmRegion.WHOLE
+        chip.playing = true
+        film.brim(true)
+        assertTrue(chip.shown != FilmRegion.WHOLE)
+        assertTrue(chip.shown.closeTo(FilmRegion.WHOLE))
+    }
+
+    @Test
     fun aZoomGoesOnAndComesOff() {
         assertNull(film.set(scope))
         assertTrue(film.isZoomed)

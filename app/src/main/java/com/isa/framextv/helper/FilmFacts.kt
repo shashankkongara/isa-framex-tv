@@ -23,14 +23,17 @@ internal fun interface FilmSignal {
  * numbers from the answer. All of these calls take nothing and change nothing. Their numbers were
  * read from the maker's own library, version 1.0 of the interface.
  */
-internal class SignalReader(private val ask: (call: Int, results: Int) -> IntArray?) : FilmSignal {
+internal class SignalReader(
+    private val isFast: () -> Boolean? = { null },
+    private val ask: (call: Int, results: Int) -> IntArray?,
+) : FilmSignal {
 
     override fun picture(): FilmPicture? {
         val format = ask(VIDEO_FORMAT, 5) ?: return null
         // How it went, width, height, frames per second, and a number of unknown meaning.
         if (format[0] != 0 || format[1] !in SIZES || format[2] !in SIZES) return null
         val hdr = hdr()
-        val fast = if (hdr == Hdr.DOLBY_VISION) isTrue(FastPath.IS_FAST) else null
+        val fast = if (hdr == Hdr.DOLBY_VISION) runCatching { isFast() }.getOrNull() else null
         return FilmPicture(
             format[1], format[2], format[3].takeIf { it in FRAME_RATES } ?: 0, hdr, fast,
         )
@@ -81,7 +84,7 @@ internal class SignalReader(private val ask: (call: Int, results: Int) -> IntArr
  * [limitMs]. After a question that failed or took longer, none is asked for a while.
  */
 internal class PatientSignal(
-    private val signal: FilmSignal = SignalReader(HisenseChip::read),
+    private val signal: FilmSignal = SignalReader(ask = HisenseChip::read),
     private val limitMs: Long = LIMIT_MS,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : FilmSignal {

@@ -21,6 +21,8 @@ package com.isa.framextv.helper
  *                                            x and y in ten-thousandths of the screen. Works when INFO says spots=1)
  *   client: PATH <FAST|USUAL>        server: OK            (the projector's fast picture path on or off, only while a Dolby Vision
  *                                            film runs. On the usual one a shade stays where the bars were)
+ *   client: PATH WATCH <0|1>         server: OK            (1: turn it on by itself in the first moments of each such film, until
+ *                                            the app says 0 or its connection ends)
  *   client: KEY <androidKeyCode>     server: OK            (presses a key as the shell user)
  *   client: ALIGN OPEN               server: OK            (opens the maker's correction page; then ask for the state)
  *   client: ALIGN STATE              server: OK state=<closed|opening|ready|moving|closing|failed> [at=x,y;x,y;x,y;x,y] [why=<reason>]

@@ -151,6 +151,9 @@ class ZoomController(
             }
         },
     )
+
+    /** What the helper was last told about watching for Dolby Vision films, or null when the link is new. */
+    private var pathWatched: Boolean? = null
     private val lastQuality = LastQuality()
     private val qualityWords = ResourceWords(service)
 
@@ -798,6 +801,7 @@ class ZoomController(
         }
         if (watch.playing && pkg != null) quality.film(if (titleKey != null) "$pkg|$titleKey" else "$pkg|#$untitled")
         wifi.want(enabled && watch.playing && !screenOff)
+        watchPath(enabled && settings.evenDolby && videoApp && !screenOff)
         // Netflix, Prime Video and Apple TV say that they play while they load the next film. The sound tells.
         if (sameStream.sound(audio, now, zoomed = !engines.wanted.isIdentity)) checkBars()
         // Every step along the row counts as a choice; the one that is kept is where the viewer stopped.
@@ -1061,6 +1065,19 @@ class ZoomController(
                 losses = film.lost
                 if (before != null && film.lost > before) onStreamAnew()
             }
+        }
+    }
+
+    /** Tells the helper whether to look out for Dolby Vision films, when that has changed. */
+    private fun watchPath(on: Boolean) {
+        if (!helper.isConnected || !HelperCommands.canZoomFilm(helper.displayInfo)) {
+            pathWatched = null
+            return
+        }
+        if (pathWatched == on) return
+        pathWatched = on
+        helper.request(HelperCommands.watchPath(on)) { reply ->
+            safely("path watch") { if (!HelperWire.isOk(reply)) pathWatched = null }
         }
     }
 

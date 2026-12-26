@@ -46,6 +46,14 @@ internal data class FilmRegion(val x: Int, val y: Int, val width: Int, val heigh
         /** The whole film. */
         val WHOLE = FilmRegion(0, 0, FULL, FULL)
 
+        /**
+         * The whole film but for a hair at the left and the right, two thousandths, that nobody sees. For
+         * the projector it is a film that is enlarged already, see [VideoZoom.brim]. Nothing goes at the
+         * top and the bottom: that moved the lower bar by half a percent (measured), and the search for
+         * the bars found them uneven.
+         */
+        val BRIM = FilmRegion(10, 0, FULL - 20, FULL)
+
         /** One percent. The chip moves an edge by a pixel or two, which is a tenth of that for a sharp film. */
         private const val SLACK = 100
 
@@ -154,6 +162,9 @@ internal class VideoZoom(
 
     /** What the app wants to see, identity when nothing. */
     private var target = Projector.Zoom.IDENTITY
+
+    /** What counts as the film at its normal size: all of it, or all but a hair. */
+    private var normal = FilmRegion.WHOLE
 
     /** The film was to be put back and the chip has not confirmed it. */
     private var owed = false
@@ -313,7 +324,7 @@ internal class VideoZoom(
             try {
                 val now = chip.region()
                 if (now != null && !now.closeTo(FilmRegion.WHOLE)) {
-                    glide(now, FilmRegion.WHOLE, durationMs) { putBack() }
+                    glide(now, normal, durationMs) { putBack() }
                     return null
                 }
             } catch (t: Throwable) {
@@ -321,6 +332,21 @@ internal class VideoZoom(
             }
         }
         putBack()
+    }
+
+    /**
+     * On its fast picture path the projector goes dark for a moment (0.15 s, measured) whenever a film
+     * begins to be enlarged or ceases to be. With [on] a film at its normal size is shown without its
+     * outermost hair from now on, so that it neither begins nor ceases. Throws when the chip cannot be asked.
+     */
+    fun brim(on: Boolean): Unit = synchronized(lock) {
+        normal = if (on) FilmRegion.BRIM else FilmRegion.WHOLE
+        if (!on || !target.isIdentity || gliding) return
+        // The last film ended before it could be put back. This one shows at once that nothing is left to do.
+        if (owed) putBack()
+        if (owed) return
+        val now = chip.region() ?: return
+        if (now == FilmRegion.WHOLE) chip.show(normal)
     }
 
     /** Ends a glide that is under way, where it is. Whoever calls this knows what comes next. */
@@ -400,7 +426,7 @@ internal class VideoZoom(
         return try {
             val now = chip.region() ?: return null
             if (!now.closeTo(FilmRegion.WHOLE)) {
-                chip.show(FilmRegion.WHOLE)
+                chip.show(normal)
                 if (chip.region()?.closeTo(FilmRegion.WHOLE) == false) return "the video chip keeps the zoom"
             }
             owed = false
@@ -579,6 +605,9 @@ internal class Zoomer(
 
     /** How long to wait before the next [mindFilm]. */
     fun filmPaceMs(): Long = film.paceMs()
+
+    /** Keeps the film from ever beginning to be enlarged, for the fast picture path. See [VideoZoom.brim]. */
+    fun brimFilm(on: Boolean) = film.brim(on)
 
     /** Makes sure, now and then, that a zoom that was taken off is really off. */
     fun confirmReset(): String? = display.confirmReset() ?: film.settle()

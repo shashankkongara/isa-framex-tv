@@ -80,6 +80,9 @@ internal object HelperCommands {
     /** Turns the projector's fast picture path on, or back to the usual one. */
     fun fastPath(on: Boolean): String = if (on) "PATH FAST" else "PATH USUAL"
 
+    /** Has the helper turn that path on by itself whenever a Dolby Vision film begins, or no longer. */
+    fun watchPath(on: Boolean): String = if (on) "PATH WATCH 1" else "PATH WATCH 0"
+
     /** What the helper says about the film in the video chip. */
     data class Film(
         /** A film runs through it. */

@@ -116,6 +116,9 @@ internal sealed class Command {
     /** Turn the projector's fast picture path on or off. */
     data class Path(val fast: Boolean) : Command()
 
+    /** Turn the fast picture path on by itself whenever a Dolby Vision film begins, or no longer. */
+    data class PathWatch(val on: Boolean) : Command()
+
     /** Take the zoom off and stop. */
     data object Quit : Command()
 
@@ -176,7 +179,9 @@ internal sealed class Command {
                 "PATH" -> when (args) {
                     listOf("FAST") -> Path(true)
                     listOf("USUAL") -> Path(false)
-                    else -> Invalid("usage: PATH <FAST|USUAL>")
+                    listOf("WATCH", "1") -> PathWatch(true)
+                    listOf("WATCH", "0") -> PathWatch(false)
+                    else -> Invalid("usage: PATH <FAST|USUAL|WATCH 0|WATCH 1>")
                 }
                 "QUIT" -> if (args.isEmpty()) Quit else Invalid("usage: QUIT")
                 "SET" -> set(args)
