@@ -594,6 +594,13 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
   back for good. A mark file lets the next helper do it, should this one be killed. An ordinary film after it ran on the usual path (measured).
 - A hair at the top and bottom as well moved the lower bar by half a percent, and the bars were no longer found.
 - **Price (log):** motion smoothing and noise reduction rest while it is on. A film in Disney+ had no pause over 75 ms in 30 s.
+- **Smooth or without the shade, not both (measured on 26 December 2026):** with one point read about every 25 ms, neighbouring readings
+  were equal in 43 % of the moments with motion on the fast path (24 pictures a second, each shown two or three times) and in 8 % on the usual one,
+  where the projector adds pictures of its own. HDR10 has no shade and stays on the usual path: 39 % with its motion level at 0, 9 % at 4 (call 53
+  sets the level, 54 reads it, for the picture mode that is on). On the fast path neither the level nor `MJC_Effect` through IPq 92 brings the added
+  pictures back. IPq 76 `setMode` with low latency on the usual path is refused, but for the moment in which the path changes; taken then, the film
+  was smooth and the shade stayed. So the viewer chooses, in the panel's row "Dolby Vision zoom" (`PanelRow.DOLBY`, the setting `evenDolby`).
+  Chosen during a film, the change goes through `DolbyGate`, both ways.
 - **Never change path or mode while a film is paused, or just before a pause:** the frozen picture then jumps between two pictures, seen as
   heavy flicker (one point between 195 and 382). Playing on for a few seconds ends it. Pausing later, with the path on, was steady.
 - Off with "No shade in Dolby Vision films" in the zoom settings: such a film is then enlarged like any other, on the usual path. The calls are in
