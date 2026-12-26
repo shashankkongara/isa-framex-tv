@@ -21,8 +21,8 @@ package com.isa.framextv.helper
  *                                            x and y in ten-thousandths of the screen. Works when INFO says spots=1)
  *   client: PATH <FAST|USUAL>        server: OK            (the projector's fast picture path on or off, only while a Dolby Vision
  *                                            film runs. On the usual one a shade stays where the bars were)
- *   client: PATH WATCH <0|1>         server: OK            (1: turn it on by itself in the first moments of each such film, until
- *                                            the app says 0 or its connection ends)
+ *   client: PATH WATCH <0|1>         server: OK            (1: turn it on by itself in the first moments of each such film. 0, or the end
+ *                                            of the app's connection: not for the next one; the one that runs keeps it)
  *   client: KEY <androidKeyCode>     server: OK            (presses a key as the shell user)
  *   client: ALIGN OPEN               server: OK            (opens the maker's correction page; then ask for the state)
  *   client: ALIGN STATE              server: OK state=<closed|opening|ready|moving|closing|failed> [at=x,y;x,y;x,y;x,y] [why=<reason>]
@@ -79,6 +79,9 @@ object Protocol {
 
     /** There while the video chip may be showing a film enlarged. */
     const val VIDEO_MARK_FILE = "/data/local/tmp/isa-framex-tv-video.zoomed"
+
+    /** There while the projector may be holding its fast picture path for this app. */
+    const val PATH_MARK_FILE = "/data/local/tmp/isa-framex-tv-path.held"
 
     const val SERVICE_COMPONENT = "com.isa.framextv/com.isa.framextv.service.FrameXService"
     const val LISTENER_COMPONENT = "com.isa.framextv/com.isa.framextv.sense.MediaListenerService"

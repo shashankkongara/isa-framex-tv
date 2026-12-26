@@ -126,8 +126,8 @@ internal interface ZoomMark {
 }
 
 /** The mark as an empty file next to the helper's PID file. */
-internal object FileMark : ZoomMark {
-    private val file = File(Protocol.VIDEO_MARK_FILE)
+internal class FileMark(path: String) : ZoomMark {
+    private val file = File(path)
 
     override val isSet: Boolean get() = file.exists()
 
@@ -143,7 +143,7 @@ internal object FileMark : ZoomMark {
 /** Zooms a film by having the video chip show only a part of it. One film, one chip, one of these per process. */
 internal class VideoZoom(
     private val chip: VideoChip = TimedChip(HisenseChip),
-    private val mark: ZoomMark = FileMark,
+    private val mark: ZoomMark = FileMark(Protocol.VIDEO_MARK_FILE),
     private val probeMs: Long = PROBE_MS,
     private val nowMs: () -> Long = SystemClock::uptimeMillis,
     private val nap: (Long) -> Unit = { Thread.sleep(it) },

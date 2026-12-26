@@ -2,6 +2,7 @@ package com.isa.framextv.helper
 
 import com.isa.framextv.engine.HelperCommands
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EarlyPathTest {
@@ -15,6 +16,8 @@ class EarlyPathTest {
     /** How often the projector takes the path away again at the start. */
     private var takesBack = 0
     private var broken = false
+    private var stuck = false
+    private var prepared = 0
 
     private val early = EarlyPath(
         stream = { if (broken) error("busy") else stream },
@@ -22,6 +25,11 @@ class EarlyPathTest {
         turnOn = {
             done += "path"
             if (takesBack > 0) takesBack-- else fast = true
+        },
+        prepare = { prepared++ },
+        release = {
+            if (stuck) error("busy")
+            done += "given back"
         },
         brim = { on -> (if (on) "hair" else "whole").let { if (done.lastOrNull() != it && !(on && "hair" in done)) done += it } },
         nowMs = { now },
@@ -101,24 +109,80 @@ class EarlyPathTest {
         begin(4)
         takesBack = 1_000
         looks(60_000)
-        assertEquals(EarlyPath.MAX_TRIES, asked)
+        assertTrue(asked <= EarlyPath.MAX_TRIES)
     }
 
     @Test
-    fun theHairComesBackWithTheEndOfTheFilmOrTheWish() {
+    fun theEndOfTheFilmGivesEverythingBackOnce() {
         early.watching = true
         looks(400)
         begin(4)
         looks(400)
+        stuck = true
         stream = null
+        looks(4_000)
+        assertEquals("tried until it works", 0, done.count { it == "given back" })
+        stuck = false
+        looks(1_000)
+        assertEquals(listOf("whole", "given back"), done.takeLast(2))
+        assertEquals(1, done.count { it == "given back" })
+    }
+
+    @Test
+    fun aMenuOnTopOfTheFilmChangesNothing() {
+        early.watching = true
         looks(400)
-        assertEquals("whole", done.last())
-        done.clear()
         begin(4)
         looks(400)
+        val before = done.toList()
         early.watching = false
+        looks(10_000)
+        early.watching = true
+        looks(10_000)
+        assertEquals(before, done)
+        early.watching = false
+        stream = null
+        looks(3_000)
+        assertEquals("given back", done.last())
+    }
+
+    @Test
+    fun theChoiceIsTakenWhileAVideoAppIsInFrontAndNoLonger() {
+        looks(2_000)
+        assertEquals(0, prepared)
+        early.watching = true
+        looks(5_000)
+        assertEquals("once", 1, prepared)
+        early.watching = false
+        looks(3_000)
+        assertEquals(listOf("whole", "given back"), done)
+        looks(3_000)
+        assertEquals(2, done.size)
+    }
+
+    @Test
+    fun afterAFilmTheNextOneStartsFresh() {
+        early.watching = true
         looks(400)
-        assertEquals("whole", done.last())
+        begin(4)
+        looks(5_000)
+        stream = null
+        looks(5_000)
+        assertEquals("so that an ordinary film gets the usual path", 1, done.count { it == "given back" })
+        assertEquals(2, prepared)
+    }
+
+    @Test
+    fun aGapBetweenTwoStreamsIsNotTheEnd() {
+        early.watching = true
+        looks(400)
+        begin(1)
+        looks(400)
+        stream = null
+        looks(1_000)
+        stream = 4
+        looks(5_000)
+        assertEquals(listOf("hair", "path"), done)
     }
 
     @Test

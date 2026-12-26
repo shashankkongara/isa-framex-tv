@@ -186,8 +186,8 @@ its spelling.
 | 2, 3 | `setAspectRatio`, `getAspectRatio` | one number / none | none / ret, value | not tried: the log says that the maker locks the aspect ratio in network apps |
 | 4, 5 | `setOverscanEnable`, `getOverscanEnable` | one number / none | none / ret, value | not tried |
 | 257, 258, 262, 263, 265, 267 | `getSignalDRType`, `getSignalRatio`, `getSignalCodecType`, `getSignalColorSpace`, `getSignalIsUHD`, `getSignalFrameDelay` | none | ret, value (258: two values) | not tried |
-| 415 | `setItemValue` | item, value | one number | **used**, only item 2: the fast picture path |
-| 416 | `getItemValue` | item | ret, value | **used**, only item 2: whether that path is on |
+| 415 | `setItemValue` | item, value | one number | **used**, only items 2 (the fast picture path) and 72 (holds it) |
+| 416 | `getItemValue` | item | ret, value | **used**, only items 2 and 72 |
 | 465 | `isGame` | none | ret, 0 or 1 | **used**: the same, see below |
 | 409 | `getItemData` | number of an item | ret, list | not tried. Read: item 32 gives the darkest and brightest value of the whole screen, item 29 a map of the backlight zones |
 | 428, 494 | `ItemInOut`, `getItemTable` | several | several | not tried. Read: nothing that measures a picture |
@@ -547,19 +547,24 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
   first and then treats everything outside that area as bars. No Android layer lies there.
 - **What removes it (measured):** the fast picture path (`PQ::setMode ... bIsLowLatency:1`, `MODE_NONMEMC` in the log). The picture mode Game
   brings it, but **call 415 `setItemValue(2, 1)` switches it alone**: Bright, Dark and Custom stay as they are, the strips are gone, and
-  points inside changed by 5 % at most. `setItemValue(2, 0)` goes back. Write no other item.
+  points inside changed by 5 % at most. `setItemValue(2, 0)` goes back. Write no other item but 72, below.
 - **Whether it is on:** 465 `isGame` and 416 `getItemValue(2)` must both say 1. After a new stream each of them can still tell of the last one.
-  A new stream and every change of the picture mode end the path. Nothing is stored.
-- **When it blinks:** switching the path darkens the screen for 0.2 to 0.4 s. On the path the screen also goes dark for 0.15 s when a film begins or ceases to
-  be enlarged ("Crop status change in game mode"). So the helper (`EarlyPath`) acts in the first moments of each stream, together with the
-  projector's own start: it takes a hair of 0.2 % off the left and right (`FilmRegion.BRIM`), so that the film counts as enlarged from the
-  start, and then switches the path. Measured: Netflix has all dark moments within 2.3 s of the first picture and the zoom comes about 6 s later
-  without one. Disney+ starts small and sharpens after about 15 s; the projector goes dark then by itself, and the path is back in 0.7 s.
+  Nothing is stored.
+- **Why it was lost, and how it is held:** at every new stream and every change of the picture mode the maker's service runs `Set_SignalOutMode`,
+  which sets the path by the mode. It skips that while its AirPlay state is on (read in the library, then measured). **Item 72** of the same call
+  415 is that state. With it on, a sharpening stream in Disney+ and three changes of the mode passed without one dark moment. While it
+  is on, "motion clearness" and the automatic game mode are off (read). Only the app's own hold may be taken back: AirPlay uses it too.
+- **When the screen goes dark:** each change of the path takes 0.3 to 0.5 s of darkness, and on the path 0.15 s when a film begins or ceases to be
+  enlarged ("Crop status change in game mode"). So the helper (`EarlyPath`) takes the hold when a video app comes to the front, and in the first moments of
+  a Dolby Vision film takes a hair of 0.2 % off the left and right (`FilmRegion.BRIM`), so that the film counts as enlarged from the start, and
+  switches the path. Measured in both apps: a last dark moment ends 2 to 2.3 s after the first picture, and none comes later.
+- **The end:** 1.5 s after the film has ended the hold is given back, which also ends the path, and it is taken anew for the next film. Leaving the app gives it
+  back for good. A mark file lets the next helper do it, should this one be killed. An ordinary film after it ran on the usual path (measured).
 - A hair at the top and bottom as well moved the lower bar by half a percent, and the bars were no longer found.
 - **Price (log):** motion smoothing and noise reduction rest while it is on. A film in Disney+ had no pause over 75 ms in 30 s.
 - **Never change path or mode while a film is paused, or just before a pause:** the frozen picture then jumps between two pictures, seen as
   heavy flicker (one point between 195 and 382). Playing on for a few seconds ends it. Pausing later, with the path on, was steady.
-- What the app does later: if the path is lost while the film goes on, as after a change of the picture mode, `DolbyKeeper` puts it back, only when the
+- What the app does later: should the path be lost all the same while the film goes on, `DolbyKeeper` puts it back, only when the
   film has played and the remote has rested for 5 s and the zoom has stood still for 2 s; at most one order in 10 s and ten in 10 minutes. Off
   with "No shade in Dolby Vision films" in the zoom settings. The calls are in `helper/FastPath.kt`.
 - **Second way, not used:** Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+

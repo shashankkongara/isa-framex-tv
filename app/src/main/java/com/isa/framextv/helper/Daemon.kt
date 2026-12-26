@@ -77,6 +77,8 @@ internal class Daemon(private val usualPort: Int) {
         stream = path::stream,
         isFast = path::isOn,
         turnOn = { path.turn(true) },
+        prepare = path::prepare,
+        release = path::release,
         brim = zoomer::brimFilm,
         nowMs = SystemClock::uptimeMillis,
     )
@@ -127,7 +129,11 @@ internal class Daemon(private val usualPort: Int) {
         zoomer.resetNow()?.let { HelperLog.w("cannot start from a clean picture: $it") }
         startThread("framex-watchdog", ::watchdog)
         startThread("framex-film") { while (pause(zoomer.filmPaceMs())) zoomer.mindFilm() }
-        startThread("framex-early") { while (pause(EarlyPath.PACE_MS)) early.look() }
+        startThread("framex-early") { 
+            // A helper that was killed cannot give the path back. The projector would keep it for every film.
+            runCatching { path.release() }.onFailure { HelperLog.w("cannot give the picture path back: $it") }
+            while (pause(early.paceMs())) early.look()
+        }
         announce()
         HelperLog.i("listening on 127.0.0.1:$port pid=$self sdk=${Build.VERSION.SDK_INT}")
         println("OK helper listening on 127.0.0.1:$port pid=$self")
@@ -197,7 +203,7 @@ internal class Daemon(private val usualPort: Int) {
             clients.remove(client)
             clients.none { it.trusted }
         }
-        // Without the app nobody knows whether this is still wanted. It says so again when it is back.
+        // Without the app nobody knows whether the next film should have it. It says so again when it is back.
         if (appLeft) early.watching = false
         runCatching { client.socket.close() }
     }
@@ -397,10 +403,20 @@ internal class Daemon(private val usualPort: Int) {
         }
     }
 
+    /** Gives the picture path back to the projector if it is held, without waiting long. */
+    private fun letPathGo() {
+        try {
+            startThread("framex-path-end") { runCatching { path.release() } }.join(RESET_WAIT_MS)
+        } catch (t: Throwable) {
+            HelperLog.w("cannot give the picture path back: $t")
+        }
+    }
+
     /** Ends the process on purpose: zoom off first, then out with [code] for the supervisor to read. */
     private fun finish(code: Int, why: String) {
         HelperLog.i("worker stopping: $why")
         takeZoomOff()
+        letPathGo()
         // A supervisor tidies the PID file after its worker. A worker that has none (any more) is
         // the last of this helper to leave, so it takes its own name out of the file.
         val last = supervisor == 0 || code == Exit.ORPHANED
