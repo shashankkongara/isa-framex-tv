@@ -532,6 +532,9 @@ class ZoomController(
 
     fun nameOf(pkg: String): String = appName(pkg)
 
+    /** A line of another part of the service for the state dump. */
+    var alsoDescribe: () -> String? = { null }
+
     /** Everything the controller knows and why it decided what it did, one fact per line. */
     fun describe(): String {
         val now = SystemClock.uptimeMillis()
@@ -575,6 +578,7 @@ class ZoomController(
             "next check in ${v.recheckInMs} ms"
         lines += "buttons: last press ${if (lastKeyMs > 0) "${now - lastKeyMs} ms ago" else "never"}, panel open=$panelShowing, " +
             "comparing=$comparing, screen off=$screenOff"
+        alsoDescribe()?.let { lines += it }
         lines += "looks: wanted=${v.looking}, last=${lastLook.name}, screenshots while zoomed: " +
             EngineId.values().joinToString { id ->
                 val learned = when (settings.flag(SHOTS_FLAG + id.key)) {

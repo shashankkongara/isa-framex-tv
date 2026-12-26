@@ -469,6 +469,44 @@ def s_own(e):
     e.go_home()
 
 
+def s_kind(e):
+    """The box beside the picture menu: Dolby Vision, HDR10, SDR. The menu itself is only pretended."""
+    def left_out():
+        """What Android leaves out for the apps, or "" for nothing."""
+        ignored = e.sh("settings get global are_user_disabled_hdr_formats_allowed").strip() != "0"
+        types = e.sh("settings get global user_disabled_hdr_formats").strip()
+        return "" if ignored or types == "null" else types
+    line = lambda: e.state().get("picture type", "")
+    e.dbg("kind", value="dolby")
+    e.go_home()
+    e.check("at first nothing is left out", e.wait("none", lambda: left_out() == "" and "active=dolby" in line(), 8), (left_out(), line()))
+    e.dbg("kind", menu=True)
+    e.check("the box opens with the menu", e.wait("box", lambda: "box=true" in line(), 5), line())
+    e.key("down"); e.key("right"); e.key("down")
+    e.check("moving in the box changes nothing", "chosen=dolby" in line(), line())
+    e.shot("kind")
+    e.key("ok")
+    e.check("OK chooses HDR10, at once on the home screen", e.wait("hdr", lambda: left_out() == "1" and "active=hdr10" in line(), 8), (left_out(), line()))
+    e.film(aspect=2.39, layout="view", title=f"Kind film {int(time.time())}")
+    e.wait("z", lambda: close(e.zoom()[1], 1.344), 14)
+    e.key("down"); e.key("ok")
+    time.sleep(5)
+    e.check("under a film the choice waits", "chosen=sdr, active=hdr10" in line() and left_out() == "1", (left_out(), line()))
+    e.key("left"); e.key("back")
+    e.check("Left gives the remote back to the menu", e.wait("left", lambda: "TestPattern" not in e.front(), 5), e.front())
+    e.dbg("kind", menu=False)
+    e.go_home()
+    e.check("after the film it is made", e.wait("sdr", lambda: left_out() == "1,2,3,4", 10), (left_out(), line()))
+    worker = lambda: re.findall(r"(\d+) [^\n]*helper.Main worker", e.sh("ps -A -o PID,ARGS"))
+    old = worker()
+    e.sh("kill -9 " + " ".join(old))
+    new = e.wait("new", lambda: [p for p in worker() if p not in old], 12)
+    e.check("a killed helper changes nothing", old and new and e.wait("back", lambda: "active=sdr" in line(), 12) and left_out() == "1,2,3,4", (old, new, left_out(), line()))
+    e.dbg("kind", value="dolby")
+    e.check("and Dolby Vision brings back everything", e.wait("usual", lambda: left_out() == "" and "active=dolby" in line(), 10), (left_out(), line()))
+    e.check("the box is gone with the menu", "box=false" in line(), line())
+
+
 def s_info(e):
     """Only prints what the app says about itself. Changes nothing."""
     print("  " + "\n  ".join(f"{k}: {v}" for k, v in e.state().items()))

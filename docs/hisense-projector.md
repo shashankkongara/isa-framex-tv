@@ -578,7 +578,7 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
 - What the app does later: should the path be lost all the same while the film goes on, `DolbyKeeper` puts it back, only when the
   film has played and the remote has rested for 5 s and the zoom has stood still for 2 s; at most one order in 10 s and ten in 10 minutes. Off
   with "No shade in Dolby Vision films" in the zoom settings. The calls are in `helper/FastPath.kt`.
-- **Second way, not used:** Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+
+- **Second way, the viewer's choice** ([Picture type](#picture-type-dolby-vision-hdr10-or-sdr)): Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+
   sent 4K HDR10+ and Netflix 4K HDR10, and no shade was seen. Measured again on 25 December 2026: one start in each app,
   Disney+ sharpening twice, and in Netflix four mode changes with the menu open. Only the projector's own dark start was there, and the region stayed.
 - **What does not spare the dark moment (tried):** each new film layer starts as `MODE_MEMC`, also when the path was left
@@ -588,6 +588,26 @@ Found and solved on 25 December 2026, measured with the light meter on frozen fr
 - Do not ask `Look.ZOOMED` whether a film is enlarged by the video chip: the screen looks CLEAN then.
 - Calls 10 and 11 set and read the laser's light, 36 and 37 the picture mode (Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game), 512 and 513 the
   screen size (2 is 100, 4 is 120), 515 and 516 the screen type (2 Daylight, 0 Cinema; needs a restart). The app only reads 37 of these.
+
+## Picture type: Dolby Vision, HDR10 or SDR
+
+A small box at the right of the screen while the first page of the projector's picture menu is open. **Not tried on the projector yet**; the box
+and the switch are tested on emulators, where the menu is only pretended.
+
+- **Why beside the menu and not in it:** the menu is part of the maker's settings app (`com.android.tv.settings`). Its pages come from files inside
+  that app, and it runs as the system. No way in for other apps was found (read in the app's file).
+- **The menu (read):** a window of the system dialog type at the left, 418 dp wide, that the activity `PictureActivity` opens before it closes itself. So no
+  activity tells of it. `sense/PictureMenu.kt` finds the window by its heading, compared with the settings app's own text `picture_settings_title`.
+  The first page has no row that uses the right button, so Right steps into the box, and Left or Back leads out.
+- **The switch:** `helper/KindSwitch.kt` sets the kinds of HDR that Android does not tell the apps about: `setUserDisabledHdrTypes` and
+  `setAreUserDisabledHdrTypesAllowed(false)`. HDR10 leaves out Dolby Vision (1); SDR leaves out 1 to 4. It holds for every app and over a restart.
+  The projector's menu then shows the modes for the kind of film that comes.
+- **When:** never under a film. The choice waits until neither a video app nor a film is on screen; then video apps in the background are ended,
+  because an app asks what the screen can do when it starts. With a second OK the viewer has the app on screen ended and opened again at once.
+- **The way back:** what the setting was is noted in a file before the first change. "Dolby Vision", the main switch, switching the service off, and
+  removing the app (within about 10 s, by the helper) put exactly that back. If the app is removed while no helper runs:
+  `adb shell settings put global are_user_disabled_hdr_formats_allowed 1`, then restart.
+- **To be measured:** what each app sends for SDR, and in what size. Nothing here can promise 4K: that is the app's choice for each title.
 
 ## Open questions
 

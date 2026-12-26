@@ -221,6 +221,8 @@ The contract is in `helper/Protocol.kt`; the parser is `Command.parse` in `helpe
 | `FILM` | `OK film=0\|1 lost=<n>`, with a film also `size=WxH fps=<n> hdr=<kind>`, and for Dolby Vision `fast=<0\|1>` | Does a film run through the video chip? How often did its zoom have to be put back? What kind of picture is it? `hdr` is `sdr`, `hdr`, `hdr10plus` or `dolby`. Unknown facts are left out |
 | `PATH <FAST\|USUAL>` | `OK` | The projector's fast picture path on or off, only while a Dolby Vision film runs. See [hisense-projector.md](hisense-projector.md#dolby-vision-a-shade-where-the-bars-were) |
 | `PATH NEWS <0\|1>` | `OK opening=<0\|1>` | Whether a Dolby Vision film is opening just now. The answer waits until that is other than the number given, at most 8 s. It has a connection to itself. |
+| `KIND` | `OK kind=<dolby\|hdr10\|sdr\|other>` | Which kind of picture the apps are asked for. See [hisense-projector.md](hisense-projector.md#picture-type-dolby-vision-hdr10-or-sdr) |
+| `KIND <DOLBY\|HDR10\|SDR> [package]` | `OK` | Ask for that kind, and end the known video app named, so that it notices |
 | `PATH WATCH <0\|1>` | `OK` | 1: the helper turns that path on by itself in the first moments of each such film. 0, or the end of the connection: not for the next one; the one that runs keeps it |
 | `SPOTS x,y x,y ...` | `OK b b ...` | Brightness (0 to 255) of up to 40 points. `x` and `y` are ten-thousandths of the screen |
 | `KEY <code>` | `OK` | Press a remote button for the app in front |
