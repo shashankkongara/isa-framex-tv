@@ -59,6 +59,31 @@ object VideoApps {
         "com.google.android.tv.axel",
     )
 
+    /**
+     * Pages that open on top of a film and are left again: settings, the picture menu, voice search,
+     * the keyboard. The home screen is not one of them: whoever goes there has left the film.
+     */
+    val PASSING: Set<String> = setOf(
+        "com.android.systemui",
+        "com.android.tv.settings",
+        "com.google.android.tv.settings",
+        "com.android.settings",
+        "com.google.android.katniss",
+        "com.google.android.inputmethod.latin",
+        "com.google.android.tv.axel",
+        // The menus of Hisense's projectors and TVs
+        "com.vt.tv.commonui",
+        "com.vt.tv.input",
+        "com.vt.tv.tvcenter",
+        "com.vt.tv.smartsense",
+        "com.vt.tv.smartsense.ui",
+        "com.vt.tv.aipq",
+        "com.vt.tv.videocolor",
+    )
+
+    /** True for a page of [PASSING], and when no app is named at all: small system menus have none. */
+    fun isPassing(pkg: String?): Boolean = pkg == null || pkg in PASSING
+
     fun isKnown(pkg: String?): Boolean = pkg != null && pkg in KNOWN
 
     fun isNever(pkg: String?): Boolean = pkg == null || pkg in NEVER

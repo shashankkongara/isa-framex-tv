@@ -53,6 +53,18 @@ class SameStream {
         settle()
     }
 
+    /**
+     * The film goes on after an interruption that was looked after elsewhere, maybe in a new layer
+     * and a new stream. The next layer seen is its layer.
+     */
+    fun adopt() {
+        owner = null
+        ownerToCome = true
+        startedAt = NEVER
+        silent = false
+        settle()
+    }
+
     /** The bars were just measured, on the film that is on now. */
     fun measured() {
         // Should this layer be out of date by now, the next look shows another one, and there is a check.

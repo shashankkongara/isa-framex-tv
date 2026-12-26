@@ -20,6 +20,7 @@ import com.isa.framextv.adb.AdbStarter
 import com.isa.framextv.core.AutoPilot
 import com.isa.framextv.core.Decision
 import com.isa.framextv.core.EdgeFinder
+import com.isa.framextv.core.FilmPicture
 import com.isa.framextv.core.FrameReading
 import com.isa.framextv.core.Hdr
 import com.isa.framextv.core.LastQuality
@@ -155,6 +156,12 @@ class ZoomController(
     /** What the helper was last told about watching for Dolby Vision films, or null when the link is new. */
     private var pathWatched: Boolean? = null
     private val lastQuality = LastQuality()
+
+    /** A system page is on top of an enlarged film, or was a moment ago. Then nothing changes. */
+    private val away = Away()
+
+    /** The film's picture as the helper last told it. */
+    private var lastPicture: FilmPicture? = null
     private val qualityWords = ResourceWords(service)
 
     /** Tells one film without a title from the next, as far as that can be told. */
@@ -249,6 +256,7 @@ class ZoomController(
         }
     }
     private val recheck = Runnable { safely("recheck") { decide("time") } }
+    private val filmAwaited = Runnable { safely("film") { awaitFilm() } }
     private val edgesDue = Runnable { safely("edges") { measureEdges(SystemClock.uptimeMillis()) } }
     private val settingsSettled = Runnable { safely("settings") { decide("settings") } }
     private val feedback = Runnable { safely("feedback") { giveFeedback() } }
@@ -535,6 +543,7 @@ class ZoomController(
         lines += "video surface: ${detection.geometry.rect}, preview=${v.preview}, layer table available=${probe.isAvailable}, " +
             "tunneled=${detection.geometry.isSideband}, on the chip=$filmOnChip, gone=${detection.geometry.noVideo}, measuring again=${remeasure.waiting(now)}"
         lines += "quality: ${quality.describe(now)}, told=${qualityLine(now) ?: "-"}, fast Wi-Fi=${wifi.isHeld}"
+        lines += "menu on top: on=${away.isOn}, back=${away.isBack}"
         lines += "dolby shade: ${dolby.describe()}"
         lines += "detected: ${v.detected?.rect ?: "nothing"} from ${v.detected?.source ?: "-"}"
         lines += "frame shape: $frameAspect"
@@ -656,7 +665,10 @@ class ZoomController(
         // The panel is this app's own window. Should the system ever name it as the app in front,
         // that must not count as the viewer leaving the app the panel was opened over.
         if (panelShowing && seen == service.packageName && seen != front.pkg) return false
-        val changed = front.offer(seen, SystemClock.uptimeMillis())
+        val before = front.pkg
+        val nowMs = SystemClock.uptimeMillis()
+        val changed = front.offer(seen, nowMs)
+        if (changed && stayedAway(before, nowMs)) return false
         val film = front.pkg == service.packageName && OwnScreens.filmInFront
         // Going from the test film to a page of this app, or back, is a change of app although the package stays.
         if (!changed && film == filmInFront) return false
@@ -677,6 +689,60 @@ class ZoomController(
         if (panelShowing) panel?.hide()
         pill.hide()
         return true
+    }
+
+    /** Another page is in front. Returns true when that is only a system page over the film, or the way back from it. */
+    private fun stayedAway(before: String?, nowMs: Long): Boolean {
+        if (!away.isOn) {
+            val onlyFilm = engines.active?.id == EngineId.VIDEO && !engines.wanted.isIdentity && !screenOff
+            if (!away.begin(before, front.pkg, onlyFilm, lastPicture, before?.let { sensor.sessionFor(it) } != null, nowMs)) return false
+            Log.i(TAG, "${front.pkg ?: "a system menu"} is on top of the film; the zoom stays")
+            comparing = false
+            if (panelShowing) panel?.hide()
+            pill.hide()
+            return true
+        }
+        if (away.onFront(front.pkg, nowMs) == Away.Verdict.LEFT) return false
+        // Back: the film should not wait for the usual pace.
+        if (away.isBack) awaitFilm()
+        return true
+    }
+
+    /** Asks the helper, in quick succession, whether the film goes on. */
+    private fun awaitFilm() {
+        if (!running || !away.isBack) return
+        helper.request("FILM") { reply ->
+            safely("film after a menu") {
+                if (!running || !away.isBack) return@safely
+                val film = HelperCommands.film(reply)
+                val session = front.pkg?.let { sensor.sessionFor(it) }
+                when (if (film == null) Away.Verdict.STAY else away.onFilm(film.runs, film.picture, session?.let { it.playing || it.paused })) {
+                    Away.Verdict.STAY -> handler.postDelayed(filmAwaited, AWAIT_FILM_MS)
+                    Away.Verdict.SAME_FILM -> {
+                        Log.i(TAG, "the film goes on; the zoom stays")
+                        losses = film?.lost
+                        sameStream.adopt()
+                        pacer.event()
+                        decide("back from a menu")
+                    }
+                    Away.Verdict.LEFT -> startOver("another film after a menu")
+                }
+            }
+        }
+    }
+
+    /** What is on now is not the film from before the menu: from the normal picture on, everything anew. */
+    private fun startOver(why: String) {
+        Log.i(TAG, why)
+        away.reset()
+        if (!engines.wanted.isIdentity) engines.apply(ZoomSpec.IDENTITY, 0L)
+        zoomChanges(SystemClock.uptimeMillis())
+        watch.appChanged()
+        detection.geometry.appChanged()
+        filmOnChip = false
+        measureFirst(SystemClock.uptimeMillis())
+        keeper.open(front.pkg, front.pkg?.let { sensor.sessionFor(it)?.title }, passingThrough = offLimits(front.pkg))
+        decide(why)
     }
 
     private fun forgetDetection() {
@@ -754,6 +820,13 @@ class ZoomController(
 
     private fun decideNow(why: String) {
         val now = SystemClock.uptimeMillis()
+        if (away.isOn) {
+            // The screen, the switch in the settings and a lost helper count more than the film.
+            val holds = settings.enabled && !screenOff && helper.isConnected && engines.active?.id == EngineId.VIDEO
+            if (holds && away.onTime(now) == Away.Verdict.STAY) return
+            startOver("the film was left")
+            return
+        }
         val pkg = front.pkg
         val session = pkg?.let { sensor.sessionFor(it) }
 
@@ -994,6 +1067,8 @@ class ZoomController(
 
     /** One look: the accessibility tree each time, the layer table and a screenshot when they are due. */
     private fun look(nowMs: Long) {
+        // The page on top says nothing about the film under it.
+        if (away.isOn) return
         val pkg = front.pkg ?: return
         observeScreen(nowMs)
         // Nobody knows whether the helper's zoom is still up, so a look now could mean anything.
@@ -1084,6 +1159,8 @@ class ZoomController(
     /** Takes what the helper said about the film's picture. A trailer in a menu says nothing about the film. */
     private fun onQuality(film: HelperCommands.Film) {
         val picture = film.picture
+        if (away.isOn) return
+        if (film.runs && picture != null) lastPicture = picture
         when {
             !watch.playing || detection.isPreview -> Unit
             !film.runs -> quality.gone()
@@ -1186,7 +1263,7 @@ class ZoomController(
     private fun measureEdges(nowMs: Long) {
         handler.removeCallbacks(edgesDue)
         // A size under 100 % leaves bars on purpose: they are no sign of another picture.
-        if (!wantsEdges() || ZoomMath.leavesBars(engines.wanted, detection.edges.found)) return
+        if (away.isOn || !wantsEdges() || ZoomMath.leavesBars(engines.wanted, detection.edges.found)) return
         val settles = glideMs + if (engines.active?.zoomsEverything == false) FILM_SETTLES_MS else ScreenWatch.QUIET_MS
         var wait = zoomChangedAt + settles - nowMs
         if (wait <= 0) {
@@ -1503,6 +1580,9 @@ class ZoomController(
     companion object {
         private const val TAG = "FrameX"
         private const val TICK_MS = 2_000L
+
+        /** Between two questions whether the film is back after a menu. */
+        private const val AWAIT_FILM_MS = 250L
         private const val LOOK_MS = 1_200L
         private const val FIRST_LOOK_MS = 100L
         private const val QUIET_SLACK_MS = 30L

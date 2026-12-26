@@ -181,6 +181,9 @@ internal class VideoZoom(
     var losses = 0
         private set
 
+    /** Since when the film that is to be enlarged is gone, or null while it runs. */
+    private var absentSince: Long? = null
+
     /** Until when an enlarged film is looked after closely. */
     private var closelyUntil = 0L
 
@@ -232,9 +235,19 @@ internal class VideoZoom(
     /**
      * How long to wait before the next [keep]. Streams start small and get sharper over the first
      * minute or two, and with every change of size the system shows the film whole again. So a zoom
-     * is watched closely at first, and again after every time it was lost.
+     * is watched closely at first, and again after every time it was lost. Most closely of all while
+     * the film itself is gone, as under the settings page: when it comes back, its first picture is
+     * to be enlarged already.
      */
-    fun paceMs(): Long = synchronized(lock) { if (!target.isIdentity && nowMs() < closelyUntil) CLOSE_PACE_MS else PACE_MS }
+    fun paceMs(): Long = synchronized(lock) {
+        val missing = absentSince
+        when {
+            target.isIdentity -> PACE_MS
+            missing != null && nowMs() - missing < ABSENT_MS -> ABSENT_PACE_MS
+            nowMs() < closelyUntil -> CLOSE_PACE_MS
+            else -> PACE_MS
+        }
+    }
 
     /**
      * Shows the film enlarged by [zoom], getting there over [durationMs]. Returns null on success or
@@ -263,6 +276,7 @@ internal class VideoZoom(
                 val region = FilmRegion.of(zoom)
                 mark.set()
                 target = zoom
+                absentSince = null
                 owed = false
                 closelyUntil = nowMs() + CLOSELY_MS
                 if (durationMs > 0 && !now.closeTo(region)) {
@@ -291,7 +305,12 @@ internal class VideoZoom(
         if (target.isIdentity || gliding) return null
         try {
             val region = FilmRegion.of(target)
-            val now = chip.region() ?: return null
+            val now = chip.region()
+            if (now == null) {
+                if (absentSince == null) absentSince = nowMs()
+                return null
+            }
+            absentSince = null
             val lost = !now.closeTo(region)
             if (lost || unfinished) {
                 // Again, because a reset by hand from another process takes the mark away.
@@ -457,6 +476,10 @@ internal class VideoZoom(
 
         /** Between two looks at an enlarged film: closely, and usually. */
         const val CLOSE_PACE_MS = 200L
+
+        /** Between two looks for a film that is gone, and for how long it is waited for like that. */
+        const val ABSENT_PACE_MS = 50L
+        const val ABSENT_MS = 600_000L
         const val PACE_MS = 1_000L
 
         /** How long a film is watched closely after its zoom went on or was put back. */

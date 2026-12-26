@@ -19,6 +19,17 @@ class SameStreamTest {
     }
 
     @Test
+    fun aFilmThatIsAdoptedMayHaveANewLayer() {
+        val s = running()
+        s.streamAnew(12_000, playing = true)
+        s.adopt()
+        assertFalse(s.isWaiting)
+        assertNull(s.onLayer(next, 20_000, playing = true))
+        assertFalse("it gets sharper", s.streamAnew(30_000, playing = true))
+        assertEquals("its own layer now", false, s.onLayer(next, 31_000, playing = true))
+    }
+
+    @Test
     fun aSharperPictureInTheSameLayerLeavesTheZoomAlone() {
         val s = running()
         // Streams get sharper several times, and the news of the next step may come before the look.

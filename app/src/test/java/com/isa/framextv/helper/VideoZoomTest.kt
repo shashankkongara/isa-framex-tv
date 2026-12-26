@@ -103,6 +103,33 @@ class VideoZoomTest {
     }
 
     @Test
+    fun aFilmThatComesBackIsEnlargedAtItsFirstSight() {
+        film.set(scope)
+        chip.playing = false
+        film.keep()
+        assertEquals(VideoZoom.ABSENT_PACE_MS, film.paceMs())
+        chip.shown = FilmRegion.WHOLE
+        chip.playing = true
+        film.keep()
+        assertTrue("at once, without a glide", chip.shown.closeTo(middle))
+        assertTrue(film.paceMs() > VideoZoom.ABSENT_PACE_MS)
+    }
+
+    @Test
+    fun aZoomTakenOffWhileTheFilmIsGoneStaysOff() {
+        film.set(scope)
+        chip.playing = false
+        film.keep()
+        film.reset()
+        chip.shown = FilmRegion.WHOLE
+        chip.playing = true
+        film.keep()
+        assertEquals(FilmRegion.WHOLE, chip.shown)
+        now += VideoZoom.ABSENT_MS
+        assertTrue(film.paceMs() > VideoZoom.ABSENT_PACE_MS)
+    }
+
+    @Test
     fun aZoomGoesOnAndComesOff() {
         assertNull(film.set(scope))
         assertTrue(film.isZoomed)
