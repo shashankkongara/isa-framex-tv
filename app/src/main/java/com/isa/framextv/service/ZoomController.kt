@@ -151,7 +151,10 @@ class ZoomController(
     private val desk = PictureDesk { line, onReply -> helper.request(line) { reply -> safely("picture settings") { onReply(reply) } } }
 
     /** Says when a Dolby Vision film may be enlarged, so that neither a shade nor a flicker is seen. */
-    private val gate = DolbyGate(isOn = { settings.evenDolby && engines.active?.id == EngineId.VIDEO })
+    private val gate = DolbyGate(
+        isOn = { settings.evenDolby && engines.active?.id == EngineId.VIDEO },
+        isSmooth = { !settings.evenDolby && engines.active?.id == EngineId.VIDEO },
+    )
 
     /** The loading screen is up for a film that opens (the helper says so). */
     private var openingCover = false
@@ -618,6 +621,7 @@ class ZoomController(
             isDefault = keeper.isDefault,
             kind = kindNow(),
             kindRestarts = kindRestarts(),
+            dolbySmooth = if (kindNow() == PictureKind.DOLBY_VISION && HelperCommands.canZoomFilm(helper.displayInfo)) !settings.evenDolby else null,
             picture = desk.now(),
             title = keeper.title,
             choice = keeper.profile.choice,
@@ -678,6 +682,8 @@ class ZoomController(
                 }
                 is PanelAction.Tune -> desk.change(action.setting, action.value)
                 is PanelAction.SwitchKind -> switchKind(action.kind)
+                // The settings listener tells the controller.
+                is PanelAction.PreferSmoothDolby -> settings.evenDolby = !action.smooth
                 PanelAction.OpenApp -> {
                     // The panel goes away even when the app's screen cannot be opened.
                     safely("open app") {

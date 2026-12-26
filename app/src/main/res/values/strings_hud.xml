@@ -18,6 +18,13 @@
     <string name="hud_hint_picture">OK for colour, sharpness, light and picture type</string>
     <string name="hud_hint_tune">Left or right to change, Back when done</string>
     <string name="hud_row_kind">Picture type</string>
+    <!-- What an enlarged Dolby Vision film is to be: smooth, or without dark strips. Not both. -->
+    <string name="hud_row_dolby">Dolby Vision zoom</string>
+    <string name="hud_dolby_smooth">Smooth</string>
+    <string name="hud_dolby_even">No dark strips</string>
+    <string name="hud_hint_dolby_smooth">Smooth motion, dark strips can show</string>
+    <string name="hud_hint_dolby_even">No dark strips, motion is less smooth</string>
+    <string name="hud_hint_dolby_none">Only for Dolby Vision</string>
     <string name="hud_kind_unknown">Not known</string>
     <!-- %1$s is Dolby Vision or HDR10, %2$s the app on screen. -->
     <string name="hud_hint_kind">OK to change to %1$s</string>

@@ -30,6 +30,7 @@ internal enum class PanelRow(
     ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, PICTURE, COMPARE, RESET, OPEN_APP,
 
     KIND(isPicture = true),
+    DOLBY(isPicture = true),
     COLOUR(PictureSetting.COLOUR),
     CONTRAST(PictureSetting.CONTRAST),
     SHARPNESS(PictureSetting.SHARPNESS),
@@ -438,6 +439,7 @@ internal class PanelSession {
             val next = now?.let { (it + if (forward) 1 else -1).coerceIn(0, setting.max) }
             if (next == null || next == now) null else PanelAction.Tune(setting, next)
         }
+        PanelRow.DOLBY -> state.dolbySmooth?.let { PanelAction.PreferSmoothDolby(!it) }
         PanelRow.PICTURE, PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
     }
 

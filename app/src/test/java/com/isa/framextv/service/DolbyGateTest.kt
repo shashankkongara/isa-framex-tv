@@ -9,7 +9,8 @@ import org.junit.Test
 class DolbyGateTest {
     private var on = true
     private var now = 1_000L
-    private val gate = DolbyGate { on }
+    private var smooth = false
+    private val gate = DolbyGate(isOn = { on }, isSmooth = { smooth })
 
     private fun dolby(width: Int, height: Int, fast: Boolean? = false) = FilmPicture(width, height, 24, Hdr.DOLBY_VISION, fast)
     private val coarse = dolby(960, 540)
@@ -45,6 +46,61 @@ class DolbyGateTest {
         on = false
         sees(coarse)
         assertEquals(Step.FREE, step())
+    }
+
+    @Test
+    fun choosingSmoothMotionTakesTheFilmOffTheFastPathOnce() {
+        sees(sharp.copy(fastPath = true))
+        assertEquals(Step.FREE, step(zoomed = true))
+        on = false
+        smooth = true
+        assertEquals("not just after a button or on a paused film", Step.FREE, step(zoomed = true, calm = false))
+        assertEquals("still looked after", true, gate.isConcerned)
+        assertEquals(Step.RETREAT, step(zoomed = true))
+        gate.began()
+        assertEquals(Step.HOLD, step())
+        gate.ended(now, fast = false, ok = true)
+        assertEquals("enlarged on the usual path", Step.FREE, step())
+        sees(sharp)
+        assertEquals(Step.FREE, step(zoomed = true))
+        assertEquals(false, gate.isConcerned)
+    }
+
+    @Test
+    fun aRefusedWayBackIsNotTriedForEver() {
+        sees(sharp.copy(fastPath = true))
+        on = false
+        smooth = true
+        repeat(DolbyGate.MAX_FAILURES) {
+            assertEquals(Step.RETREAT, step(zoomed = true))
+            gate.began()
+            gate.ended(now, fast = true, ok = false)
+            assertEquals("not at once again", Step.FREE, step(zoomed = true))
+            now += 60_000
+        }
+        assertEquals(Step.FREE, step(zoomed = true))
+    }
+
+    @Test
+    fun withSmoothMotionChosenAFilmIsEnlargedAtAnySize() {
+        on = false
+        smooth = true
+        sees(coarse)
+        assertEquals(Step.FREE, step())
+        sees(sharp)
+        assertEquals(Step.FREE, step(zoomed = true))
+    }
+
+    @Test
+    fun goingBackToNoStripsBringsTheFastPath() {
+        on = false
+        smooth = true
+        sees(sharp)
+        assertEquals(Step.FREE, step(zoomed = true))
+        on = true
+        smooth = false
+        gate.tryAgain()
+        assertEquals(Step.ADVANCE, step(zoomed = true))
     }
 
     @Test

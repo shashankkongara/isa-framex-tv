@@ -54,6 +54,12 @@ data class PanelState(
     val picture: Map<PictureSetting, SettingValue> = emptyMap(),
     /** The app that has to start again when it is changed, by name, or null. */
     val kindRestarts: String? = null,
+    /**
+     * What an enlarged Dolby Vision film gives up: true for its even picture, so that it moves smoothly, false for
+     * its smooth motion, so that no dark strips show. Null when there is no choice: another kind of picture is
+     * asked for, or the device has no such paths.
+     */
+    val dolbySmooth: Boolean? = null,
 )
 
 /** What the viewer did in the panel. */
@@ -81,6 +87,9 @@ sealed class PanelAction {
 
     /** Have the apps asked for [kind] from now on. The app on screen starts again, or it would not notice. */
     data class SwitchKind(val kind: PictureKind) : PanelAction()
+
+    /** Have enlarged Dolby Vision films move smoothly ([smooth]), or show them without dark strips. */
+    data class PreferSmoothDolby(val smooth: Boolean) : PanelAction()
 
     /** Open the app's own settings screen. */
     object OpenApp : PanelAction()

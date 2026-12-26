@@ -22,6 +22,12 @@ internal enum class Word(val resId: Int) {
     ROW_REMEMBER(R.string.hud_row_remember),
     ROW_COMPARE(R.string.hud_row_compare),
     ROW_KIND(R.string.hud_row_kind),
+    ROW_DOLBY(R.string.hud_row_dolby),
+    DOLBY_SMOOTH(R.string.hud_dolby_smooth),
+    DOLBY_EVEN(R.string.hud_dolby_even),
+    HINT_DOLBY_SMOOTH(R.string.hud_hint_dolby_smooth),
+    HINT_DOLBY_EVEN(R.string.hud_hint_dolby_even),
+    HINT_DOLBY_NONE(R.string.hud_hint_dolby_none),
     ROW_PICTURE(R.string.hud_row_picture),
     ROW_COLOUR(R.string.hud_row_colour),
     ROW_CONTRAST(R.string.hud_row_contrast),
@@ -266,6 +272,11 @@ internal object PanelWriter {
                 row, words.say(Word.ROW_KIND), state.kind?.let { kindLabel(it, words) } ?: words.say(Word.KIND_UNKNOWN),
                 selected, state.kind != null, false, false, takesOk = state.kind != null,
             )
+            PanelRow.DOLBY -> RowText(
+                row, words.say(Word.ROW_DOLBY),
+                state.dolbySmooth?.let { words.say(if (it) Word.DOLBY_SMOOTH else Word.DOLBY_EVEN) },
+                selected, state.dolbySmooth != null, state.dolbySmooth != null, state.dolbySmooth != null,
+            )
             PanelRow.RESET -> RowText(
                 row, words.say(Word.ROW_RESET), null, selected, !state.isDefault, false, false, takesOk = !state.isDefault,
             )
@@ -311,6 +322,13 @@ internal object PanelWriter {
         PanelRow.SHAPE -> if (state.canStretch) words.say(Word.HINT_CHANGE) else cropOnlyHint(state, words)
         PanelRow.COMPARE -> words.say(if (comparing) Word.HINT_COMPARE_END else Word.HINT_COMPARE)
         PanelRow.KIND -> kindHint(state, words)
+        PanelRow.DOLBY -> words.say(
+            when (state.dolbySmooth) {
+                true -> Word.HINT_DOLBY_SMOOTH
+                false -> Word.HINT_DOLBY_EVEN
+                null -> Word.HINT_DOLBY_NONE
+            },
+        )
         PanelRow.PICTURE -> words.say(Word.HINT_PICTURE)
         PanelRow.COLOUR, PanelRow.CONTRAST, PanelRow.SHARPNESS, PanelRow.LASER ->
             words.say(if (state.picture.containsKey(selected.setting)) Word.HINT_TUNE else Word.HINT_KIND_NONE)

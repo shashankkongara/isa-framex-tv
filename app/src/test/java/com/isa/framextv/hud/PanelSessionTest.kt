@@ -215,6 +215,17 @@ class PanelSessionTest {
     }
 
     @Test
+    fun theArrowsChooseBetweenSmoothMotionAndNoStrips() {
+        val session = sessionOn(PanelRow.DOLBY)
+        val even = panelState().copy(dolbySmooth = false)
+        assertEquals(actions(PanelAction.PreferSmoothDolby(true)), session.press(PanelButton.RIGHT, even))
+        assertEquals(actions(PanelAction.PreferSmoothDolby(true)), session.press(PanelButton.LEFT, even))
+        assertEquals(actions(PanelAction.PreferSmoothDolby(false)), session.press(PanelButton.RIGHT, even.copy(dolbySmooth = true)))
+        assertEquals("no choice for HDR10", actions(), session.press(PanelButton.RIGHT, panelState()))
+        assertFalse(session.repeats(PanelButton.RIGHT))
+    }
+
+    @Test
     fun okResetsWhenThereIsSomethingToReset() {
         val session = sessionOn(PanelRow.RESET)
         assertEquals(actions(PanelAction.Reset), session.press(PanelButton.OK, panelState()))

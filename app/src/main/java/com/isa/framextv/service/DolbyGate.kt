@@ -19,7 +19,11 @@ import com.isa.framextv.core.Hdr
  *
  * Pure logic, main thread. Times are milliseconds on any steady clock.
  */
-internal class DolbyGate(private val isOn: () -> Boolean) {
+internal class DolbyGate(
+    private val isOn: () -> Boolean,
+    /** The viewer wants smooth motion rather than no shade: films belong on the usual path, enlarged or not. */
+    private val isSmooth: () -> Boolean = { false },
+) {
 
     /** What is to be done about the film's size now. */
     enum class Step {
@@ -119,7 +123,13 @@ internal class DolbyGate(private val isOn: () -> Boolean) {
      * Whether a film runs that this has to look after: a Dolby Vision film, or one whose kind is not
      * known yet. Its size is then worth asking for often, because everything here waits for it.
      */
-    val isConcerned: Boolean get() = isOn() && runs && (film?.hdr ?: Hdr.DOLBY_VISION) == Hdr.DOLBY_VISION
+    val isConcerned: Boolean
+        get() = runs && (film?.hdr ?: Hdr.DOLBY_VISION) == Hdr.DOLBY_VISION && (isOn() || isLeaving)
+
+    /** The viewer has just chosen smooth motion, and the film that runs is still on the fast path. */
+    private val isLeaving: Boolean
+        get() = isSmooth() && runs && film?.hdr == Hdr.DOLBY_VISION &&
+            (changing || (film?.fastPath == true && !keepsFast && failures < MAX_FAILURES))
 
     /**
      * What to do now. [wants] is whether the film is to be enlarged, [zoomed] whether it is, and [calm]
@@ -127,7 +137,13 @@ internal class DolbyGate(private val isOn: () -> Boolean) {
      * film, makes the projector flicker.
      */
     fun step(nowMs: Long, wants: Boolean, zoomed: Boolean, calm: Boolean): Step {
-        if (!isOn()) return Step.FREE
+        if (!isOn()) return when {
+            !isLeaving -> Step.FREE
+            changing -> Step.HOLD
+            // The zoom comes back by itself on the usual path. Until it is calm, all stays as it was on the fast one.
+            calm && nowMs >= retryAt -> Step.RETREAT
+            else -> Step.FREE
+        }
         if (changing) return Step.HOLD
         if (!runs) return Step.FREE
         val film = film ?: return when {

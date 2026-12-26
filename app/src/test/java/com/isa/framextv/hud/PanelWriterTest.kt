@@ -289,6 +289,19 @@ class PanelWriterTest {
     }
 
     @Test
+    fun theDolbyRowSaysWhatIsChosenAndWhatItCosts() {
+        val even = write(panelState().copy(dolbySmooth = false), PanelRow.DOLBY)
+        assertEquals("No dark strips", even.row(PanelRow.DOLBY).value)
+        assertEquals("No dark strips, motion is less smooth", even.footer)
+        val smooth = write(panelState().copy(dolbySmooth = true), PanelRow.DOLBY)
+        assertEquals("Smooth", smooth.row(PanelRow.DOLBY).value)
+        assertEquals("Smooth motion, dark strips can show", smooth.footer)
+        val none = write(panelState(), PanelRow.DOLBY)
+        assertFalse(none.row(PanelRow.DOLBY).available)
+        assertEquals("Only for Dolby Vision", none.footer)
+    }
+
+    @Test
     fun thePictureTypeSaysWhatIsOnAndWhatOkDoes() {
         val dolby = write(panelState().copy(kind = PictureKind.DOLBY_VISION, kindRestarts = "Disney+"), PanelRow.KIND)
         assertEquals("Dolby Vision", dolby.row(PanelRow.KIND).value)
