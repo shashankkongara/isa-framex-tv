@@ -1,5 +1,6 @@
 package com.isa.framextv.helper
 
+import com.isa.framextv.core.FilmPicture
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
@@ -22,11 +23,21 @@ import java.util.concurrent.TimeoutException
  * left. It must not outlast a film, or the next one would stay on the fast path too. Nothing of this is stored by the projector; [mark] remembers it
  * for the next helper, should this one be killed.
  *
+ * The path is for fine pictures only. On it a Dolby Vision film of 960 by 540 points flickers: the
+ * projector shows its pictures with two brightnesses in turn (measured, also in its own mode Game).
+ * So [turn] refuses the path while the film is that coarse.
+ *
  * [ask] makes the call with the given number and arguments and reads that many whole numbers.
+ * [truth] is the path the film's layer was really set up on, when the projector's log has said so
+ * ([PathTruth]): the service itself can tell of the last film, or of an order that went astray.
  */
 internal class FastPath(
     private val limitMs: Long = LIMIT_MS,
     private val mark: ZoomMark = FileMark(Protocol.PATH_MARK_FILE),
+    private val truth: () -> Boolean? = { null },
+    /** Told when the service is believed about the path because the log's word did not come. */
+    private val believe: (Boolean) -> Unit = {},
+    private val nap: (Long) -> Unit = { Thread.sleep(it) },
     private val ask: (call: Int, arguments: IntArray, results: Int) -> IntArray,
 ) {
     private val lane = Executors.newSingleThreadExecutor { Thread(it, "framex-path").apply { isDaemon = true } }
@@ -61,6 +72,12 @@ internal class FastPath(
     }
 
     /**
+     * Takes back what [catchStart] asked for, as blindly: for a film that turns out to be too coarse
+     * for the path before it has shown a picture. Throws like [turn].
+     */
+    fun dropStart() = timed { ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, 0), 1) }
+
+    /**
      * Gives the projector its own way back, if it was taken from here: it then chooses the path by the
      * picture mode. For the end of a film. Throws like [turn].
      */
@@ -93,20 +110,54 @@ internal class FastPath(
     }
 
     /**
-     * Whether the path is on. Asks at once, on the caller's thread; throws when it cannot. After a new
-     * stream each of the two calls can for a while tell of the last one (measured), so both must say yes.
+     * Whether the path is on: what the projector's log said of this film, and without that what its
+     * service says. Asks at once, on the caller's thread; throws when it cannot.
      */
-    fun isOn(): Boolean = read(IS_FAST) == 1 && read(GET_ITEM, ITEM_FAST_PATH) == 1
+    fun isOn(): Boolean = truth() ?: says()
+
+    /**
+     * What the service says. After a new stream each of the two calls can for a while tell of the
+     * last one (measured), so both must say yes.
+     */
+    private fun says(): Boolean = read(IS_FAST) == 1 && read(GET_ITEM, ITEM_FAST_PATH) == 1
+
+    /** Whether the film's picture is too coarse for the path: below 1280 by 720 points. Throws when it cannot be asked. */
+    fun isCoarse(): Boolean {
+        val format = ask(SignalReader.VIDEO_FORMAT, intArrayOf(), 5)
+        check(format[0] == 0 && format[1] > 0 && format[2] > 0) { "the film's size is not known" }
+        return isCoarse(format[1], format[2])
+    }
 
     private fun change(on: Boolean) {
         check(hasFilm()) { "no Dolby Vision film" }
+        if (on) check(!isCoarse()) { COARSE }
         if (!on) letGo()
         if (on) hold()
         if (isOn() == on) return
         // The mode Game needs the path. A viewer who picked it keeps it.
         if (!on && read(READ_MODE) == GAME) return
+        // The service may believe that the path is on while this film is on the usual one. It takes no
+        // order for what it believes to be so already: first the other way, which changes nothing in the film.
+        if (says() == on) ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, if (on) 0 else 1), 1)
         ask(SET_ITEM, intArrayOf(ITEM_FAST_PATH, if (on) 1 else 0), 1)
-        check(isOn() == on) { "the picture path was not taken" }
+        check(becomes(on)) { "the picture path was not taken" }
+    }
+
+    /**
+     * Waits for the film to be set up anew, which the log tells a tenth of a second after the order
+     * (measured). Should that word be lost, the service is believed after a while: in a film that
+     * runs an order goes to that film.
+     */
+    private fun becomes(on: Boolean): Boolean {
+        repeat(CONFIRM_TRIES) { tried ->
+            if (isOn() == on) return true
+            if (tried >= BELIEVE_AFTER && tried % BELIEVE_EVERY == 0 && says() == on) {
+                believe(on)
+                return true
+            }
+            nap(CONFIRM_PACE_MS)
+        }
+        return isOn() == on
     }
 
     private fun hold() {
@@ -146,6 +197,23 @@ internal class FastPath(
         const val GAME = 4
 
         const val LIMIT_MS = 6_000L
+
+        /** How often, and how far apart, the new path is looked for after an order. */
+        const val CONFIRM_TRIES = 60
+        const val CONFIRM_PACE_MS = 25L
+
+        /** After so many looks without a word of the log the service is asked, every so many looks. */
+        const val BELIEVE_AFTER = 20
+        const val BELIEVE_EVERY = 4
+
+        /** Said when the path is asked for a film whose picture is too coarse for it. */
+        const val COARSE = "the film is too coarse for the fast picture path"
         private const val SILENT = "it does not answer"
+
+        /**
+         * On the fast path such a Dolby Vision film flickers: measured at 960 by 540, while 1280 by 720 was steady.
+         * A film sent without its bars counts by its width: 1280 by 528 is a fine one.
+         */
+        fun isCoarse(width: Int, height: Int): Boolean = FilmPicture(width, height).size == FilmPicture.Size.SD
     }
 }

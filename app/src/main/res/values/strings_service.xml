@@ -42,6 +42,7 @@
     <string name="reason_no_bars">No black bars found</string>
     <string name="reason_shape_fits">This shape already fills the screen</string>
     <string name="reason_settling">The video has just started</string>
+    <string name="reason_sharpening">Waiting for the film to get sharp</string>
     <string name="reason_peeking">Buttons were pressed a moment ago</string>
     <string name="reason_zoom_pixels">Watching %1$s, bars found on screen</string>
     <string name="reason_zoom_geometry">Watching %1$s, the video is smaller than the screen</string>

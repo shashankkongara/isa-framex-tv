@@ -37,6 +37,8 @@ class ReasonerTest {
         assertEquals(Reason.PAUSED, Reasoner.explain(resting.copy(watching = false, paused = true)))
         assertEquals(Reason.PREVIEW, Reasoner.explain(resting.copy(preview = true, wantedNone = true)))
         assertEquals(Reason.SETTLING, Reasoner.explain(resting.copy(settling = true)))
+        assertEquals(Reason.SHARPENING, Reasoner.explain(resting.copy(sharpening = true)))
+        assertEquals("first things first", Reason.SETTLING, Reasoner.explain(resting.copy(settling = true, sharpening = true)))
         assertEquals(Reason.PEEKING, Reasoner.explain(resting.copy(peeking = true)))
         assertEquals(Reason.COMPARING, Reasoner.explain(resting.copy(panelOpen = true, comparing = true)))
     }

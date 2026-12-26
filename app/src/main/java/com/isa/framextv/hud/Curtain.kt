@@ -14,10 +14,10 @@ import android.widget.FrameLayout
 import android.widget.ProgressBar
 
 /**
- * A loading screen, black with a turning ring, for the first moment of a Dolby Vision film whose start
- * the projector was too busy for. It shows the film's picture then, goes dark and shows it again.
- * Behind this nobody sees that, and the picture appears once, softly. The film runs on meanwhile: to
- * pause it here would make the projector flicker.
+ * A loading screen, black with a turning ring, for the moment in which a Dolby Vision film changes its
+ * picture path and its size. The projector goes dark for a third of a second then. Behind this nobody
+ * sees that: the screen comes softly, stays a calm while and goes softly, and the film is there
+ * enlarged. The film runs on meanwhile: to pause it here would make the projector flicker.
  *
  * It takes neither focus nor touches, and it opens by itself after [LONGEST_MS], whatever happens to
  * whoever closed it. Main thread only.
@@ -30,8 +30,8 @@ class Curtain(private val service: AccessibilityService) {
 
     val isClosed: Boolean get() = cloth != null
 
-    /** Closes the curtain at once. */
-    fun close() {
+    /** Closes the curtain: softly, over [SOFT_MS], or at once when a dark moment is already on its way. */
+    fun close(soft: Boolean = false) {
         if (cloth != null) return
         val view = FrameLayout(service).apply {
             setBackgroundColor(Color.BLACK)
@@ -47,8 +47,10 @@ class Curtain(private val service: AccessibilityService) {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply { title = WINDOW_NAME }
+        if (soft) view.alpha = 0f
         if (runCatching { windows.addView(view, params) }.isFailure) return
         cloth = view
+        if (soft) view.animate().alpha(1f).setDuration(SOFT_MS)
         Log.i(TAG, "curtain closed: loading a Dolby Vision film")
         handler.postDelayed(late, LONGEST_MS)
     }
@@ -59,6 +61,7 @@ class Curtain(private val service: AccessibilityService) {
         cloth = null
         handler.removeCallbacks(late)
         Log.i(TAG, "curtain opens")
+        view.animate().cancel()
         view.animate().alpha(0f).setDuration(FADE_MS)
         // Not left to the animation's own end, which does not come when the screen goes off.
         handler.postDelayed({ remove(view) }, FADE_MS + 50)
@@ -76,13 +79,16 @@ class Curtain(private val service: AccessibilityService) {
         runCatching { windows.removeViewImmediate(view) }
     }
 
-    private companion object {
-        const val TAG = "FrameX"
-        const val LONGEST_MS = 3_000L
+    companion object {
+        /** How long the curtain takes to close softly, and to open. */
+        const val SOFT_MS = 300L
         const val FADE_MS = 300L
 
+        private const val TAG = "FrameX"
+        private const val LONGEST_MS = 4_000L
+
         /** The ring is this part of the screen's height. */
-        const val RING_PART = 11
-        const val WINDOW_NAME = "FrameX curtain"
+        private const val RING_PART = 11
+        private const val WINDOW_NAME = "FrameX curtain"
     }
 }

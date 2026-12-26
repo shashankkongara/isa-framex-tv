@@ -276,6 +276,9 @@ class EdgeFinder {
         return EdgePass(guess, trusted).also { pass = it }.first()
     }
 
+    /** Whether points are being measured now, and their answer is still to come. */
+    val isAsking: Boolean get() = pass != null || checking
+
     /** How long until [begin] has something to measure: the next time, or when an answer that does not come is given up. */
     fun dueInMs(nowMs: Long): Long {
         val at = if (pass != null || checking) askedAt + LOST_MS else nextAtMs

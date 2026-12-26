@@ -219,11 +219,11 @@ The contract is in `helper/Protocol.kt`; the parser is `Command.parse` in `helpe
 | `RESET [ms]` | `OK` | No zoom |
 | `PING` | `OK` | "The zoom is still wanted." Also puts a zoom back that the system dropped |
 | `FILM` | `OK film=0\|1 lost=<n>`, with a film also `size=WxH fps=<n> hdr=<kind>`, and for Dolby Vision `fast=<0\|1>` | Does a film run through the video chip? How often did its zoom have to be put back? What kind of picture is it? `hdr` is `sdr`, `hdr`, `hdr10plus` or `dolby`. Unknown facts are left out |
-| `PATH <FAST\|USUAL>` | `OK` | The projector's fast picture path on or off, only while a Dolby Vision film runs. See [hisense-projector.md](hisense-projector.md#dolby-vision-a-shade-where-the-bars-were) |
+| `PATH FAST [<sx> <sy> <cx> <cy> [size]]`, `PATH USUAL` | `OK` | The projector's fast picture path on or off, only while a Dolby Vision film runs, and never on for a film below 1280 by 720. With the four numbers of a zoom the helper enlarges the film itself the moment the path is on. The answer comes when the picture is back to stay (about half a second). See [hisense-projector.md](hisense-projector.md#dolby-vision-a-shade-where-the-bars-were) |
 | `PATH NEWS <0\|1>` | `OK opening=<0\|1>` | Whether a Dolby Vision film is opening just now. The answer waits until that is other than the number given, at most 8 s. It has a connection to itself. |
 | `KIND` | `OK kind=<dolby\|hdr10\|sdr\|other>` | Which kind of picture the apps are asked for. See [hisense-projector.md](hisense-projector.md#picture-type-dolby-vision-hdr10-or-sdr) |
 | `KIND <DOLBY\|HDR10\|SDR> [package]` | `OK` | Ask for that kind, and end the known video app named, so that it notices |
-| `PATH WATCH <0\|1>` | `OK` | 1: the helper turns that path on by itself in the first moments of each such film. 0, or the end of the connection: not for the next one; the one that runs keeps it |
+| `PATH WATCH <0\|1>` | `OK` | 1: the helper follows the projector's log, holds the choice of the path, and turns the path on by itself at the start of a film that goes straight to the chip. 0, or the end of the connection: not for the next film; the one that runs keeps what it has |
 | `SPOTS x,y x,y ...` | `OK b b ...` | Brightness (0 to 255) of up to 40 points. `x` and `y` are ten-thousandths of the screen |
 | `KEY <code>` | `OK` | Press a remote button for the app in front |
 | `SH <task>` | `OK [text]` | One of three fixed tasks: `setup`, `grant-secure-settings`, `media`. No text from the app ever reaches a shell |

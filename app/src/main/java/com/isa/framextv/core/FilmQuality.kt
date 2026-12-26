@@ -220,7 +220,7 @@ class QualityWatch {
 
         /**
          * An answer about the picture counts for this long. After a question that failed the helper
-         * asks none for 15 seconds, and the line must not come and go because of that.
+         * asks none for a few seconds, and the line must not come and go because of that.
          */
         const val STALE_MS = 25_000L
 

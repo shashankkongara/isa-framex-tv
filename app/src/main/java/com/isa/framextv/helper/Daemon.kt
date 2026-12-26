@@ -75,16 +75,26 @@ internal class Daemon(private val usualPort: Int) {
     private val token = newToken()
     private val zoomer = Zoomer()
     private val meter = SpotMeter()
-    private val path = FastPath(ask = HisenseChip::ask)
+    private val truth = PathTruth()
+    private val path = FastPath(truth = { truth.fast }, believe = truth::assume, ask = HisenseChip::ask)
+    private val switch = PathSwitch(
+        turn = path::turn,
+        enlarge = { zoomer.set(Protocol.MODE_VIDEO, it, 0L) },
+        shrink = { zoomer.reset(0L) },
+        // From here on the film at its normal size lacks its outermost hair, so that taking a zoom off later costs no dark moment.
+        brim = { zoomer.brimFilm(it, false) },
+        shownFor = truth::shownFor,
+        isFollowed = { truth.fast != null },
+        nowMs = SystemClock::uptimeMillis,
+    )
     private val signal = PatientSignal(SignalReader(path::isOn, HisenseChip::read))
 
     /** A Dolby Vision film is opening, see [EarlyPath]. */
     private val opening = Bulletin()
     private val early = EarlyPath(
         stream = path::stream,
-        isFast = path::isOn,
-        turnOn = { path.turn(true) },
         catchStart = path::catchStart,
+        dropStart = path::dropStart,
         isHeld = { path.isHeld },
         prepare = path::prepare,
         release = path::release,
@@ -95,6 +105,8 @@ internal class Daemon(private val usualPort: Int) {
     private val earlyBell = Semaphore(0)
     private val lateness = Executors.newSingleThreadScheduledExecutor { Thread(it, "framex-late").apply { isDaemon = true } }
     private val streamLog = StreamLog { note ->
+        truth.note(note)
+        switch.note(note)
         if (early.note(note)) {
             earlyBell.release()
             lateness.schedule({ runCatching { early.coverWhenLate() } }, EarlyPath.LATE_MS, TimeUnit.MILLISECONDS)
@@ -230,6 +242,7 @@ internal class Daemon(private val usualPort: Int) {
         if (appLeft) {
             early.watching = false
             streamLog.follow(false)
+            truth.forget()
         }
         runCatching { client.socket.close() }
     }
@@ -303,10 +316,12 @@ internal class Daemon(private val usualPort: Int) {
         is Command.PathWatch -> {
             early.watching = command.on
             streamLog.follow(command.on)
+            // What the log said of the film is not kept up from here on.
+            if (!command.on) truth.forget()
             "OK"
         }
         is Command.Path -> {
-            path.turn(command.fast)
+            switch.change(command.fast, command.zoom)
             "OK"
         }
         is Command.Set -> answer(zoomer.set(command.mode, command.zoom, command.durationMs))

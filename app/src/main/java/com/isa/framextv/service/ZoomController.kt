@@ -146,16 +146,36 @@ class ZoomController(
     /** How good the picture is that the app in front sends. Only told, never a reason to zoom or not. */
     private val quality = QualityWatch()
 
-    /** Sees to it that no shade stays where the bars of a Dolby Vision film were. */
-    private val dolby = DolbyKeeper(
-        isOn = { settings.evenDolby },
-        turn = { fast, onDone ->
-            helper.request(HelperCommands.fastPath(fast)) { reply ->
-                Log.i(TAG, "fast picture path: asked for $fast, answer $reply")
-                safely("dolby") { onDone(HelperWire.isOk(reply)) }
-            }
-        },
-    )
+    /** Says when a Dolby Vision film may be enlarged, so that neither a shade nor a flicker is seen. */
+    private val gate = DolbyGate(isOn = { settings.evenDolby && engines.active?.id == EngineId.VIDEO })
+
+    /** The loading screen is up for a film that opens (the helper says so), and for a change of a film's path and size. */
+    private var openingCover = false
+    private var changeCover = false
+    private var changeCoveredAt = 0L
+
+    /** The loading screen is up, and until when it is still to be seen as it goes. The light meter would measure it. */
+    private var curtainClosed = false
+    private var curtainGoneAt = 0L
+    private val changeOver = Runnable {
+        safely("dolby") {
+            handler.removeCallbacks(uncoverChange)
+            changeCover = false
+            showCurtain()
+            if (!running) return@safely
+            // The short note that a film is enlarged, as for any other film, once it can be seen.
+            val shown = engines.wanted
+            if (coveredZoom && !shown.isIdentity && engines.active != null) announce(shown, front.pkg, detection.detected(), panelShowing)
+            coveredZoom = false
+            decide("dolby change")
+        }
+    }
+
+    /** The film was enlarged behind the loading screen that is up. */
+    private var coveredZoom = false
+
+    /** The same, as a thing to post: [changeOver] takes it out of the queue again. */
+    private val uncoverChange: Runnable = Runnable { changeOver.run() }
 
     /** What the helper was last told about watching for Dolby Vision films, or null when the link is new. */
     private var pathWatched: Boolean? = null
@@ -327,6 +347,10 @@ class ZoomController(
             pill.hide()
             curtain.drop()
             openingAsked = false
+            openingCover = false
+            changeCover = false
+            handler.removeCallbacks(uncoverChange)
+            gate.saw(SystemClock.uptimeMillis(), runs = false, picture = null)
             if (!engines.wanted.isIdentity) engines.apply(ZoomSpec.IDENTITY, 0L)
         }
     }
@@ -356,7 +380,7 @@ class ZoomController(
     /** A setting was changed. Several change together, so they are read once they have settled. */
     fun settingsChanged() {
         if (!running) return
-        dolby.tryAgain()
+        gate.tryAgain()
         handler.removeCallbacks(settingsSettled)
         handler.post(settingsSettled)
     }
@@ -565,7 +589,7 @@ class ZoomController(
             "tunneled=${detection.geometry.isSideband}, on the chip=$filmOnChip, gone=${detection.geometry.noVideo}, measuring again=${remeasure.waiting(now)}"
         lines += "quality: ${quality.describe(now)}, told=${qualityLine(now) ?: "-"}, fast Wi-Fi=${wifi.isHeld}"
         lines += "menu on top: on=${away.isOn}, back=${away.isBack}"
-        lines += "dolby shade: ${dolby.describe()}"
+        lines += "dolby gate: ${gate.describe()}"
         lines += "detected: ${v.detected?.rect ?: "nothing"} from ${v.detected?.source ?: "-"}"
         lines += "frame shape: $frameAspect"
         lines += "wanted zoom: ${v.wanted}"
@@ -810,6 +834,8 @@ class ZoomController(
      */
     private fun measureFirst(nowMs: Long) {
         untitled++
+        // What was known of the last film's stream and path says nothing about this one.
+        gate.saw(nowMs, runs = false, picture = null)
         forgetDetection()
         if (probe.isAvailable) remeasure.begin(nowMs) else remeasure.done()
     }
@@ -987,7 +1013,32 @@ class ZoomController(
             wanted = wanted,
         )
         val decision = if (screenOff) Decision.Rest else AutoPilot.decide(situation)
-        val target = (decision as? Decision.Zoom)?.zoom ?: ZoomSpec.IDENTITY
+        var target = (decision as? Decision.Zoom)?.zoom ?: ZoomSpec.IDENTITY
+        // A Dolby Vision film is enlarged only on the fast picture path, and gets that only once its stream is fine.
+        val zoomedNow = !engines.wanted.isIdentity
+        // Not while the bars are being measured either: the order for the path would wait behind that, with the loading screen up.
+        val calm = watch.playing && now - watch.playingSinceMs >= CALM_MS && (lastKeyMs <= 0 || now - lastKeyMs >= CALM_MS) &&
+            !detection.edges.isAsking
+        var sharpening = false
+        if (gate.isConcerned && watch.playing) askAboutChip(now)
+        when (gate.step(now, wants = !target.isIdentity, zoomed = zoomedNow, calm = calm)) {
+            DolbyGate.Step.FREE -> Unit
+            DolbyGate.Step.HOLD -> target = engines.wanted
+            DolbyGate.Step.WAIT -> {
+                sharpening = !target.isIdentity
+                target = ZoomSpec.IDENTITY
+            }
+            DolbyGate.Step.ADVANCE -> if (!target.isIdentity) {
+                coverChange(target, fast = true, why)
+                target = engines.wanted
+            }
+            DolbyGate.Step.RETREAT -> if (gate.isFast) {
+                coverChange(ZoomSpec.IDENTITY, fast = false, why)
+                target = engines.wanted
+            } else {
+                target = ZoomSpec.IDENTITY
+            }
+        }
         if (!sameZoom(target, engines.wanted)) {
             Log.i(TAG, "zoom ${engines.wanted} -> $target ($why)")
             glideMs = when {
@@ -1009,6 +1060,8 @@ class ZoomController(
         var wait = if (screenOff) -1L else AutoPilot.recheckIn(situation)
         // Should the new measurement never come, the zoom must not stay off for it.
         if (measuringAgain && !screenOff) wait = remeasure.leftMs(now) + RECHECK_SLACK_MS
+        // A Dolby Vision film is looked at often: its stream gets finer, or coarse again, at any time.
+        if (gate.isConcerned && watch.playing && !screenOff) wait = if (wait < 0) CHIP_SOON_MS else minOf(wait, CHIP_SOON_MS)
         if (wait >= 0) handler.postDelayed(recheck, wait)
 
         val reason = Reasoner.explain(
@@ -1028,6 +1081,7 @@ class ZoomController(
                 blind = detection.isUnseen,
                 source = detected?.source,
                 settling = watch.watching && now - watch.sinceMs < settings.settleMs,
+                sharpening = sharpening,
                 peeking = peek && lastKeyMs > 0 && now - lastKeyMs < settings.peekMs,
                 measuringAgain = measuringAgain,
                 noVideo = noVideo,
@@ -1165,25 +1219,99 @@ class ZoomController(
     /** Now and then, asks the helper whether the film in front runs through the video chip. */
     private fun askAboutChip(nowMs: Long) {
         if (engineOf(EngineId.VIDEO)?.isReady != true) return
-        if (chipAskedAt != NOT_SCHEDULED && nowMs - chipAskedAt < CHIP_EVERY_MS) return
+        // A Dolby Vision film waits for its stream to get fine, and must leave the fast path soon when it turns coarse.
+        val every = if (gate.isConcerned) CHIP_SOON_MS else CHIP_EVERY_MS
+        if (chipAskedAt != NOT_SCHEDULED && nowMs - chipAskedAt < every) return
         chipAskedAt = nowMs
         val asked = generation
         helper.request("FILM") { reply ->
             safely("video chip") {
                 if (!running || asked != generation) return@safely
                 val film = HelperCommands.film(reply) ?: return@safely
-                safely("quality") { onQuality(film) }
                 // A paused film may be taken off the chip. That does not make it another kind of film.
+                val news = (film.runs || watch.playing) && gate.saw(SystemClock.uptimeMillis(), film.runs, film.picture)
+                if (news) Log.i(TAG, "film in the video chip: ${gate.describe()}")
+                safely("quality") { onQuality(film) }
                 val runs = film.runs || (filmOnChip && !watch.playing)
                 if (runs != filmOnChip) {
                     filmOnChip = runs
                     decide("video chip")
+                } else if (news) {
+                    decide("film")
                 }
                 val before = losses
                 losses = film.lost
                 if (before != null && film.lost > before) onStreamAnew()
             }
         }
+    }
+
+    /**
+     * Changes the picture path of a Dolby Vision film and its size in one moment, behind the loading
+     * screen. On the way in the path comes first and the zoom only once it is on, so that no shade is
+     * seen; on the way out the zoom goes first. The projector is dark for a third of a second in between
+     * (measured), and the region set meanwhile is there when the picture comes back.
+     */
+    private fun coverChange(target: ZoomSpec, fast: Boolean, why: String) {
+        gate.began()
+        val round = generation
+        val pkg = front.pkg
+        val began = SystemClock.uptimeMillis()
+        changeCover = true
+        changeCoveredAt = began
+        handler.removeCallbacks(uncoverChange)
+        showCurtain()
+        Log.i(TAG, if (fast) "Dolby Vision film: the fast path, then zoom $target ($why)" else "Dolby Vision film: zoom off, then the usual path ($why)")
+        // Whatever becomes of the order, the loading screen does not stay.
+        handler.postDelayed(uncoverChange, COVER_LIMIT_MS)
+        // Not before the loading screen is fully there.
+        handler.postDelayed({ safely("dolby") { changeBehindCover(target, fast, round, pkg, began) } }, Curtain.SOFT_MS + COVER_SLACK_MS)
+    }
+
+    private fun changeBehindCover(target: ZoomSpec, fast: Boolean, round: Int, pkg: String?, began: Long) {
+        // The same film still plays, and nobody has touched the remote: a button may mean a pause, and a
+        // change of the path on a paused film makes its picture flicker.
+        val same = { running && round == generation && front.pkg == pkg && !screenOff }
+        if (!same() || !watch.playing || lastKeyMs >= began) {
+            Log.i(TAG, "Dolby Vision film: the change is given up, the film or the remote did not stay as they were")
+            gate.cancelled(SystemClock.uptimeMillis())
+            changeOver.run()
+            return
+        }
+        if (!fast) zoomAtOnce(ZoomSpec.IDENTITY)
+        // The helper enlarges the film itself, the moment the path is on, and answers when the picture is back to stay.
+        helper.request(HelperCommands.fastPath(fast, target.takeIf { fast })) { reply ->
+            safely("dolby") {
+                val ok = HelperWire.isOk(reply)
+                Log.i(TAG, "fast picture path: asked for $fast, answer $reply")
+                val now = SystemClock.uptimeMillis()
+                // What the helper has shown is made known here, also when it is no longer wanted: then it is taken off the usual way.
+                if (ok && fast && running) {
+                    zoomAtOnce(target)
+                    coveredZoom = changeCover
+                }
+                gate.ended(now, fast = if (ok) fast else !fast, ok = ok)
+                if (changeCover) {
+                    // The loading screen stays a calm, fixed while, whatever the projector took.
+                    handler.removeCallbacks(uncoverChange)
+                    handler.postDelayed(uncoverChange, maxOf(PICTURE_BACK_MS, CALM_COVER_MS - (now - changeCoveredAt)))
+                } else if (running) {
+                    decide("dolby change")
+                }
+            }
+        }
+    }
+
+    /** Sets the zoom without a glide, for a change that nobody sees happen. */
+    private fun zoomAtOnce(target: ZoomSpec) {
+        if (sameZoom(target, engines.wanted)) return
+        val now = SystemClock.uptimeMillis()
+        Log.i(TAG, "zoom ${engines.wanted} -> $target (behind the loading screen)")
+        glideMs = 0L
+        engines.apply(target, 0L)
+        zoomChanges(now)
+        panel?.setScreenZoom(engines.screenZoom, 0L)
+        observeScreen(now)
     }
 
     /** Tells the helper whether to look out for Dolby Vision films, when that has changed. */
@@ -1197,7 +1325,20 @@ class ZoomController(
         helper.request(HelperCommands.watchPath(on)) { reply ->
             safely("path watch") { if (!HelperWire.isOk(reply)) pathWatched = null }
         }
-        if (on) awaitOpening(known = false) else curtain.open()
+        if (on) {
+            awaitOpening(known = false)
+        } else {
+            openingCover = false
+            showCurtain()
+        }
+    }
+
+    /** Puts the loading screen up or takes it down, as the film's opening and a change of its path ask. */
+    private fun showCurtain() {
+        val closed = running && !screenOff && (changeCover || (openingCover && !panelShowing))
+        if (curtainClosed && !closed) curtainGoneAt = SystemClock.uptimeMillis() + Curtain.FADE_MS + COVER_SLACK_MS
+        curtainClosed = closed
+        if (closed) curtain.close(soft = changeCover) else curtain.open()
     }
 
     /**
@@ -1211,7 +1352,8 @@ class ZoomController(
             safely("opening") {
                 openingAsked = false
                 val opening = HelperCommands.isOpening(reply)
-                if (opening == true && running && !screenOff && !panelShowing) curtain.close() else curtain.open()
+                openingCover = opening == true
+                showCurtain()
                 if (!running || pathWatched != true) return@safely
                 if (opening != null) awaitOpening(opening) else handler.postDelayed(openingAgain, OPENING_AGAIN_MS)
             }
@@ -1229,17 +1371,6 @@ class ZoomController(
             picture != null -> {
                 val now = SystemClock.uptimeMillis()
                 quality.saw(now, picture.copy(fastPath = null))
-                if (settings.enabled && picture.hdr == Hdr.DOLBY_VISION) {
-                    dolby.filmPlays(
-                        DolbyKeeper.Moment(
-                            nowMs = now,
-                            fast = picture.fastPath,
-                            zoomedForMs = (now - zoomChangedAt).takeUnless { engines.wanted.isIdentity },
-                            playingForMs = now - watch.playingSinceMs,
-                            untouchedForMs = if (lastKeyMs > 0) now - lastKeyMs else null,
-                        ),
-                    )
-                }
             }
         }
     }
@@ -1315,7 +1446,9 @@ class ZoomController(
 
     private fun wantsEdges(): Boolean = running && detection.canMeasure && verdict.looking && !helperZoom.isHolding &&
         (keeper.profile.choice == ZoomChoice.Auto || panelShowing) &&
-        !detection.isPreview && !detection.geometry.noVideo
+        !detection.isPreview && !detection.geometry.noVideo &&
+        // The light meter sees the loading screen too, and would take it for the film.
+        !curtainClosed && SystemClock.uptimeMillis() >= curtainGoneAt
 
     /**
      * Asks the projector where the picture ends, a few points at a time: each answer leads to the
@@ -1563,6 +1696,7 @@ class ZoomController(
             Reason.NO_BARS -> service.getString(R.string.reason_no_bars)
             Reason.SHAPE_FITS -> service.getString(R.string.reason_shape_fits)
             Reason.SETTLING -> service.getString(R.string.reason_settling)
+            Reason.SHARPENING -> service.getString(R.string.reason_sharpening)
             Reason.PEEKING -> service.getString(R.string.reason_peeking)
             Reason.ZOOM_PIXELS -> service.getString(R.string.reason_zoom_pixels, app)
             Reason.ZOOM_GEOMETRY -> service.getString(R.string.reason_zoom_geometry, app)
@@ -1658,6 +1792,20 @@ class ZoomController(
 
         /** How often to ask whether the film runs through the video chip. */
         private const val CHIP_EVERY_MS = 2_500L
+
+        /** So long a film must have played, with the remote at rest, before its picture path is changed: a pause begins with a button. */
+        private const val CALM_MS = 3_000L
+
+        /** The loading screen over a change of the path: a moment more than its soft closing, then at least this long in all, and this long after the picture is back. */
+        private const val COVER_SLACK_MS = 60L
+        private const val CALM_COVER_MS = 1_500L
+        private const val PICTURE_BACK_MS = 150L
+
+        /** The loading screen never stays longer than this over a change, whatever becomes of the order. */
+        private const val COVER_LIMIT_MS = 3_500L
+
+        /** How often the helper is asked about a Dolby Vision film. */
+        private const val CHIP_SOON_MS = 1_000L
 
         /** So long after the video chip was told to, the film surely has its new size. */
         private const val FILM_SETTLES_MS = 250L

@@ -115,8 +115,11 @@ internal sealed class Command {
     /** Say how bright these points of the projected picture are. */
     data class Spots(val spots: List<Spot>) : Command()
 
-    /** Turn the projector's fast picture path on or off. */
-    data class Path(val fast: Boolean) : Command()
+    /**
+     * Turn the projector's fast picture path on or off. With [zoom] the film is enlarged by it in the dark
+     * moment that turning it on brings, once the path is on and not before.
+     */
+    data class Path(val fast: Boolean, val zoom: Projector.Zoom? = null) : Command()
 
     /** Turn the fast picture path on by itself whenever a Dolby Vision film begins, or no longer. */
     data class PathWatch(val on: Boolean) : Command()
@@ -162,6 +165,7 @@ internal sealed class Command {
 
     companion object {
         private const val SET_USAGE = "usage: SET <crop|oversize|video> <sx> <sy> <cx> <cy> [durationMs [size]]"
+        private const val PATH_USAGE = "usage: PATH <FAST [<sx> <sy> <cx> <cy> [size]]|USUAL|WATCH 0|WATCH 1|NEWS 0|NEWS 1>"
         private val MODES = setOf(Protocol.MODE_CROP, Protocol.MODE_OVERSIZE, Protocol.MODE_VIDEO)
 
         /**
@@ -187,14 +191,15 @@ internal sealed class Command {
                 "INFO" -> if (args.isEmpty()) Info else Invalid("usage: INFO")
                 "FILM" -> if (args.isEmpty()) Film else Invalid("usage: FILM")
                 "SPOTS" -> spots(args)
-                "PATH" -> when (args) {
-                    listOf("FAST") -> Path(true)
-                    listOf("USUAL") -> Path(false)
-                    listOf("NEWS", "1") -> PathNews(true)
-                    listOf("NEWS", "0") -> PathNews(false)
-                    listOf("WATCH", "1") -> PathWatch(true)
-                    listOf("WATCH", "0") -> PathWatch(false)
-                    else -> Invalid("usage: PATH <FAST|USUAL|WATCH 0|WATCH 1|NEWS 0|NEWS 1>")
+                "PATH" -> when {
+                    args == listOf("FAST") -> Path(true)
+                    args == listOf("USUAL") -> Path(false)
+                    args == listOf("NEWS", "1") -> PathNews(true)
+                    args == listOf("NEWS", "0") -> PathNews(false)
+                    args == listOf("WATCH", "1") -> PathWatch(true)
+                    args == listOf("WATCH", "0") -> PathWatch(false)
+                    args.size in 5..6 && args[0] == "FAST" -> zoom(args.drop(1))?.let { Path(true, it) } ?: Invalid(PATH_USAGE)
+                    else -> Invalid(PATH_USAGE)
                 }
                 "QUIT" -> if (args.isEmpty()) Quit else Invalid("usage: QUIT")
                 "SET" -> set(args)
@@ -220,6 +225,18 @@ internal sealed class Command {
             val size = if (args.size == 7) size(args[6]) ?: return Invalid("size out of range") else 1f
             if (size != 1f && mode != Protocol.MODE_VIDEO) return Invalid("only a film can be made smaller")
             return Set(mode, Projector.Zoom(sx, sy, cx, cy, size), duration)
+        }
+
+        /** The four numbers of a zoom, with the size of a smaller film after them, or null when they are not such numbers. */
+        private fun zoom(args: List<String>): Projector.Zoom? {
+            val numbers = args.take(4).map { number(it) ?: return null }
+            return Projector.Zoom(
+                scale(numbers[0]) ?: return null,
+                scale(numbers[1]) ?: return null,
+                fraction(numbers[2]) ?: return null,
+                fraction(numbers[3]) ?: return null,
+                if (args.size == 5) size(args[4]) ?: return null else 1f,
+            )
         }
 
         private fun spots(args: List<String>): Command {

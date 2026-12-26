@@ -139,7 +139,7 @@ class FilmQualityTest {
         // After a failure the helper asks nothing for a while, and the app asks it every few seconds.
         play((PatientSignal.REST_MS / 1_000).toInt() + 5, null)
         assertEquals(Verdict.AT_BEST, verdict)
-        play(10, null)
+        play((QualityWatch.STALE_MS / 1_000).toInt(), null)
         assertNull(watch.quality(now))
     }
 

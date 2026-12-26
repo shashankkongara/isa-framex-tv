@@ -8,14 +8,13 @@ import org.junit.Test
 class EarlyPathTest {
     private var now = 0L
     private var stream: Int? = null
-    private var fast = false
 
-    /** What was asked for, in order: "hair", "path", "whole". Repeated hairs count once. */
+    /** What was asked for, in order: "caught", "hair", "whole", "given back". Repeated hairs count once. */
     private val done = ArrayList<String>()
-
-    /** How often the projector takes the path away again at the start. */
-    private var takesBack = 0
     private var broken = false
+
+    /** When the path was asked for. */
+    private val caughtAt = ArrayList<Long>()
 
     /** What the app was told about the film opening. */
     private val curtain = ArrayList<Boolean>()
@@ -29,18 +28,14 @@ class EarlyPathTest {
 
     private val early = EarlyPath(
         stream = { if (broken) error("busy") else stream },
-        isFast = { fast },
-        turnOn = {
-            done += "path"
-            held = true
-            if (takesBack > 0) takesBack-- else fast = true
-        },
         catchStart = {
             done += "caught"
+            caughtAt += now
             held = true
             now += slowness
-            (now >= layerReady).also { if (it) fast = true }
+            now >= layerReady
         },
+        dropStart = { done += "dropped" },
         isHeld = { held },
         prepare = {
             prepared++
@@ -55,7 +50,6 @@ class EarlyPathTest {
         opening = { curtain += it },
         nowMs = { now },
     )
-    private val asked get() = done.count { it == "path" }
 
     private fun looks(ms: Long) {
         val end = now + ms
@@ -65,57 +59,180 @@ class EarlyPathTest {
         }
     }
 
-    private fun begin(size: Int) {
-        stream = size
-        fast = false
-    }
-
-    @Test
-    fun aFilmGetsTheHairAndThenThePathAtOnce() {
-        early.watching = true
-        looks(5_000)
-        assertEquals(emptyList<String>(), done)
-        begin(4)
-        looks(200)
-        assertEquals(listOf("hair", "path"), done)
-        assertEquals(true, fast)
-    }
-
+    /** As the helper does while the start of a film is caught. */
     private fun closeLooks(ms: Long) {
         val end = now + ms
         while (now < end) {
             early.look()
-            now += early.paceMs()
+            now += EarlyPath.CATCH_PACE_MS
         }
     }
 
-    /** The log speaks of a Dolby Vision film: its decoder, and its layer [later]. */
-    private fun opens(later: Long = 100): Boolean {
+    /** The log tells of a Dolby Vision film's decoder and layer. */
+    private fun opens(ordinary: Boolean = false): Boolean {
         early.note(StreamNote.DOLBY_DECODER)
-        closeLooks(later)
-        early.note(StreamNote.DARK)
-        return early.note(StreamNote.LAYER)
+        now += 300
+        val look = early.note(StreamNote.LAYER)
+        if (ordinary) early.note(StreamNote.ORDINARY)
+        return look
     }
 
     @Test
-    fun aStartThatIsCaughtInTimeNeedsNoCurtain() {
+    fun aFilmThatGoesStraightToTheChipGetsThePathAtItsLayer() {
         early.watching = true
         looks(400)
         assertTrue(opens())
-        layerReady = now + 20
+        val layer = now
+        layerReady = now
         closeLooks(EarlyPath.LATE_MS)
         early.coverWhenLate()
+        early.note(StreamNote.FAST)
         early.note(StreamNote.PICTURE)
         // Netflix: the film's kind is known seconds later.
         closeLooks(5_000)
         stream = 4
-        fast = false
         closeLooks(10_000)
         assertEquals(emptyList<Boolean>(), curtain)
         assertEquals("the hair right after, and nothing twice", listOf("caught", "hair"), done.distinct())
+        assertEquals("once", 1, caughtAt.size)
+        assertTrue("not in the first moments, when the order would go to the film before", caughtAt[0] - layer >= EarlyPath.HOLD_OFF_MS)
         stream = null
         closeLooks(3_000)
         assertEquals("given back", done.last())
+    }
+
+    @Test
+    fun anOrdinaryLayerIsLeftAloneAndNeverCovered() {
+        early.watching = true
+        looks(400)
+        assertTrue(opens(ordinary = true))
+        closeLooks(EarlyPath.LATE_MS)
+        early.coverWhenLate()
+        early.note(StreamNote.USUAL)
+        early.note(StreamNote.PICTURE)
+        closeLooks(3_000)
+        // Disney+: the film is coarse for its first quarter of a minute, and the fast path would make it flicker.
+        stream = 9_600_540
+        looks(20_000)
+        stream = 38_402_160
+        looks(20_000)
+        assertEquals("no path, no hair", emptyList<String>(), done)
+        assertEquals(emptyList<Boolean>(), curtain)
+        assertEquals("only the choice of the path was taken, before the film", 1, prepared)
+    }
+
+    @Test
+    fun anOrdinaryLayerIsNotCoveredAlsoWhileTheServiceKeepsTheLookWaiting() {
+        early.watching = true
+        looks(400)
+        opens(ordinary = true)
+        // No look in between: the helper's thread waits for an answer.
+        now += EarlyPath.LATE_MS
+        early.coverWhenLate()
+        assertEquals(emptyList<Boolean>(), curtain)
+    }
+
+    @Test
+    fun aFilmAnnouncedCoarseIsLeftAloneWhateverItsLayerSays() {
+        early.watching = true
+        looks(400)
+        // Disney+: the size is told before the layer. The word that the layer is an ordinary one was lost.
+        early.note(StreamNote.DOLBY_DECODER)
+        now += 100
+        early.note(StreamNote.COARSE)
+        now += 300
+        assertTrue(early.note(StreamNote.LAYER))
+        closeLooks(EarlyPath.LATE_MS)
+        early.coverWhenLate()
+        closeLooks(3_000)
+        assertEquals("on the fast path it would flicker", emptyList<String>(), done)
+        assertEquals(emptyList<Boolean>(), curtain)
+    }
+
+    @Test
+    fun whatWasSaidOfAStreamBeforeIsNotAboutThisFilm() {
+        early.watching = true
+        looks(400)
+        // A preview in the menu, coarse, and over. Then the film.
+        early.note(StreamNote.COARSE)
+        early.note(StreamNote.GONE)
+        opens()
+        layerReady = now
+        closeLooks(200)
+        assertEquals(listOf("caught", "hair"), done)
+        done.clear()
+        // And a preview that was never said to be over.
+        early.note(StreamNote.COARSE)
+        opens()
+        closeLooks(200)
+        assertEquals(listOf("caught", "hair"), done)
+    }
+
+    @Test
+    fun aFilmThatTurnsOutCoarseBeforeItsFirstPictureGetsTheUsualPathBackInTheDark() {
+        early.watching = true
+        looks(400)
+        opens()
+        layerReady = now
+        closeLooks(200)
+        assertEquals(listOf("caught", "hair"), done)
+        assertTrue("at once", early.note(StreamNote.COARSE))
+        closeLooks(50)
+        assertEquals(listOf("caught", "hair", "dropped"), done)
+        early.note(StreamNote.USUAL)
+        early.note(StreamNote.PICTURE)
+        stream = 9_600_540
+        looks(20_000)
+        assertEquals("and nothing more from here", listOf("caught", "hair", "dropped"), done)
+        assertEquals(emptyList<Boolean>(), curtain)
+    }
+
+    @Test
+    fun aFilmThatTurnsCoarseWhileItIsShownIsLeftToTheApp() {
+        early.watching = true
+        looks(400)
+        opens()
+        layerReady = now
+        closeLooks(200)
+        early.note(StreamNote.FAST)
+        early.note(StreamNote.PICTURE)
+        stream = 38_402_160
+        looks(5_000)
+        // A change of the path would now be a dark moment in the film: the app covers it.
+        assertEquals(false, early.note(StreamNote.COARSE))
+        looks(5_000)
+        assertEquals(listOf("caught", "hair"), done)
+    }
+
+    @Test
+    fun aFilmThatRunsIsNeverSwitchedFromHere() {
+        early.watching = true
+        stream = 38_402_160
+        looks(30_000)
+        stream = 9_600_540
+        looks(10_000)
+        stream = 38_402_160
+        looks(30_000)
+        assertEquals("the app does that, when it enlarges the film", emptyList<String>(), done)
+        assertEquals(emptyList<Boolean>(), curtain)
+    }
+
+    @Test
+    fun anOrderThatTheFilmDidNotGetIsNotBelieved() {
+        early.watching = true
+        looks(400)
+        opens()
+        layerReady = now
+        closeLooks(200)
+        assertEquals(listOf("caught", "hair"), done)
+        // The projector's log: set up on the usual path all the same.
+        early.note(StreamNote.USUAL)
+        early.note(StreamNote.PICTURE)
+        closeLooks(1_000)
+        stream = 38_402_160
+        looks(20_000)
+        assertEquals("nothing more is tried in a film that runs", listOf("caught", "hair"), done)
+        assertEquals(emptyList<Boolean>(), curtain)
     }
 
     @Test
@@ -123,6 +240,7 @@ class EarlyPathTest {
         early.watching = true
         looks(400)
         opens()
+        closeLooks(EarlyPath.HOLD_OFF_MS)
         // The service is busy: the call waits, and the timer closes the curtain meanwhile.
         early.coverWhenLate()
         assertEquals(listOf(true), curtain)
@@ -135,6 +253,7 @@ class EarlyPathTest {
         early.note(StreamNote.DARK)
         closeLooks(400)
         assertEquals(listOf(true), curtain)
+        early.note(StreamNote.FAST)
         early.note(StreamNote.PICTURE)
         closeLooks(EarlyPath.STEADY_MS + 50)
         assertEquals(listOf(true, false), curtain)
@@ -146,8 +265,25 @@ class EarlyPathTest {
         looks(400)
         opens()
         layerReady = Long.MAX_VALUE
+        closeLooks(EarlyPath.HOLD_OFF_MS)
         early.coverWhenLate()
         closeLooks(EarlyPath.CATCH_MS + 200)
+        assertEquals(listOf(true, false), curtain)
+    }
+
+    @Test
+    fun theCurtainOpensWhenTheFilmWasSetUpOnTheUsualPathAllTheSame() {
+        early.watching = true
+        looks(400)
+        opens()
+        layerReady = Long.MAX_VALUE
+        closeLooks(EarlyPath.HOLD_OFF_MS)
+        early.coverWhenLate()
+        assertEquals(listOf(true), curtain)
+        layerReady = now
+        closeLooks(100)
+        early.note(StreamNote.USUAL)
+        closeLooks(50)
         assertEquals(listOf(true, false), curtain)
     }
 
@@ -176,117 +312,50 @@ class EarlyPathTest {
     fun theProjectorsLogIsRead() {
         assertEquals(StreamNote.DOLBY_DECODER, StreamNote.read("find: name=c2.mtk.dvhe.stn.decoder.secure, key=c2"))
         assertEquals(null, StreamNote.read("find: name=c2.mtk.hevc.decoder.secure, key=c2"))
-        assertEquals(StreamNote.LAYER, StreamNote.read("[createDispLink] str 96, layerId 597 in"))
-        assertEquals(null, StreamNote.read("[createDispLink] out"))
+        assertEquals("too soon: the service still holds the film before", null, StreamNote.read("[createDispLink] str 96, layerId 597 in"))
+        assertEquals(StreamNote.LAYER, StreamNote.read("[createDispLink] out"))
+        assertEquals(
+            StreamNote.ORDINARY,
+            StreamNote.read("HWComposerMMVideo::deferConfigDispLink: layer(901) hnd[960 540], FB[960 540] Src[960 540]"),
+        )
         assertEquals(StreamNote.DARK, StreamNote.read("[96] [setMute] 0 -> 1"))
         assertEquals(StreamNote.PICTURE, StreamNote.read("[96] [setMute] 1 -> 0"))
         assertEquals(null, StreamNote.read("[96] [setMute] 1 -> 1"))
+        assertEquals(StreamNote.USUAL, StreamNote.read("[96] [setType] doConfig - MODE_MEMC"))
+        assertEquals(StreamNote.FAST, StreamNote.read("[96] [setType] doConfig - MODE_NONMEMC"))
+        assertEquals(null, StreamNote.read("[96] [setType] doConfig - MODE_LEGACY"))
+        assertEquals(StreamNote.COARSE, StreamNote.read("[EventCallback:208] received event of timing change: 960*540 @24Hz, interlace: 0."))
+        assertEquals(StreamNote.FINE, StreamNote.read("[EventCallback:208] received event of timing change: 1280*720 @24Hz, interlace: 0."))
+        assertEquals(StreamNote.FINE, StreamNote.read("[EventCallback:208] received event of timing change: 3840*2160 @24Hz, interlace: 0."))
+        assertEquals(StreamNote.GONE, StreamNote.read("[EventCallback:208] received event of timing change: 0*0 @0Hz, interlace: 0."))
+        assertEquals(null, StreamNote.read("[EventCallback:208] received event of something else: 960*540"))
     }
 
     @Test
-    fun aProjectorThatTakesItBackIsAskedAgain() {
-        early.watching = true
-        looks(400)
-        begin(4)
-        takesBack = 2
-        looks(1_000)
-        assertEquals(true, fast)
-        assertEquals(3, asked)
-    }
-
-    @Test
-    fun everySharperStreamIsANewStart() {
-        early.watching = true
-        looks(400)
-        for (size in listOf(1, 2, 4)) {
-            begin(size)
-            looks(9_000)
-            assertEquals(true, fast)
-        }
-        assertEquals(3, asked)
-    }
-
-    @Test
-    fun aFilmIsLookedOutForCloselyOnlyInVideoApps() {
-        assertEquals(EarlyPath.PACE_MS, early.paceMs())
-        early.watching = true
-        assertEquals(EarlyPath.OPENING_PACE_MS, early.paceMs())
-        looks(400)
-        begin(1)
-        looks(EarlyPath.OPENING_MS + 1_000)
-        assertEquals("it runs", EarlyPath.PACE_MS, early.paceMs())
-    }
-
-    @Test
-    fun theCurtainCoversTheSwitchAndNoMore() {
-        early.watching = true
-        looks(400)
-        begin(1)
-        looks(200)
-        assertEquals("from the first look", listOf(true), curtain)
-        looks(EarlyPath.DARK_MS + 400)
-        assertEquals(listOf(true, false), curtain)
-        // A sharper picture of a film that keeps the path needs none.
-        stream = 4
-        looks(5_000)
-        assertEquals(2, curtain.size)
-    }
-
-    @Test
-    fun theCurtainOpensAlsoWhenThePathIsNotToBeHadOrTheFilmEnds() {
-        early.watching = true
-        looks(400)
-        begin(4)
-        takesBack = 1_000
-        looks(EarlyPath.VEIL_MS + 400)
-        assertEquals(listOf(true, false), curtain)
-        stream = null
-        looks(3_000)
-        takesBack = 1_000
-        begin(4)
-        looks(200)
-        stream = null
-        looks(400)
-        assertEquals(listOf(true, false, true, false), curtain)
-    }
-
-    @Test
-    fun laterLossesAreLeftToTheApp() {
-        early.watching = true
-        looks(400)
-        begin(4)
-        looks(EarlyPath.OPENING_MS + 1_000)
-        fast = false
-        looks(20_000)
-        assertEquals("the film may be paused now", 1, asked)
-    }
-
-    @Test
-    fun aFilmThatRunsAlreadyIsLeftAlone() {
-        begin(4)
-        early.watching = true
-        looks(10_000)
-        assertEquals("it may be paused", emptyList<String>(), done)
-    }
-
-    @Test
-    fun aProjectorThatDoesNotTakeItIsNotAskedForEver() {
-        early.watching = true
-        looks(400)
-        begin(4)
-        takesBack = 1_000
-        looks(60_000)
-        assertTrue(asked <= EarlyPath.MAX_TRIES)
+    fun theLogTellsWhichPathAFilmIsReallyOn() {
+        val truth = PathTruth()
+        assertEquals(null, truth.fast)
+        truth.note(StreamNote.USUAL)
+        assertEquals(false, truth.fast)
+        truth.note(StreamNote.DARK)
+        truth.note(StreamNote.FAST)
+        truth.note(StreamNote.PICTURE)
+        assertEquals(true, truth.fast)
+        truth.note(StreamNote.LAYER)
+        assertEquals("a new film: not known yet", null, truth.fast)
+        truth.note(StreamNote.FAST)
+        truth.forget()
+        assertEquals("nobody reads the log any more", null, truth.fast)
     }
 
     @Test
     fun theEndOfTheFilmGivesEverythingBackOnce() {
         early.watching = true
         looks(400)
-        begin(4)
+        stream = 4
         looks(400)
-        stuck = true
         stream = null
+        stuck = true
         looks(4_000)
         assertEquals("tried until it works", 0, done.count { it == "given back" })
         stuck = false
@@ -299,7 +368,7 @@ class EarlyPathTest {
     fun aMenuOnTopOfTheFilmChangesNothing() {
         early.watching = true
         looks(400)
-        begin(4)
+        stream = 4
         looks(400)
         val before = done.toList()
         early.watching = false
@@ -331,7 +400,7 @@ class EarlyPathTest {
     fun afterAFilmTheNextOneStartsFresh() {
         early.watching = true
         looks(400)
-        begin(4)
+        stream = 4
         looks(5_000)
         stream = null
         looks(5_000)
@@ -341,12 +410,11 @@ class EarlyPathTest {
 
     @Test
     fun whatTheAppTurnedOnInAFilmSeenHalfWayIsGivenBackToo() {
-        begin(4)
+        stream = 4
         early.watching = true
         looks(2_000)
         // A new helper in the middle of the film: the app gives the order.
         held = true
-        fast = true
         looks(2_000)
         early.watching = false
         stream = null
@@ -358,26 +426,39 @@ class EarlyPathTest {
     fun aGapBetweenTwoStreamsIsNotTheEnd() {
         early.watching = true
         looks(400)
-        begin(1)
+        stream = 1
         looks(400)
         stream = null
         looks(1_000)
         stream = 4
         looks(5_000)
-        assertEquals(listOf("hair", "path"), done)
+        assertEquals("nothing was given back in between", emptyList<String>(), done)
     }
 
     @Test
     fun aBusyServiceIsAskedAgain() {
         early.watching = true
         looks(400)
-        begin(4)
+        stream = 4
+        looks(400)
+        stream = null
         broken = true
         looks(5_000)
-        assertEquals(0, asked)
+        assertEquals(0, done.count { it == "given back" })
         broken = false
-        looks(400)
-        assertEquals(1, asked)
+        looks(2_000)
+        assertEquals(1, done.count { it == "given back" })
+    }
+
+    @Test
+    fun theHelperLooksCloselyOnlyWhileAStartIsCaught() {
+        early.watching = true
+        assertEquals(EarlyPath.PACE_MS, early.paceMs())
+        opens()
+        assertEquals(EarlyPath.CATCH_PACE_MS, early.paceMs())
+        layerReady = now
+        closeLooks(200)
+        assertEquals(EarlyPath.PACE_MS, early.paceMs())
     }
 
     @Test

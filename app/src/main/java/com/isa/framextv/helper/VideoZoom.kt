@@ -406,7 +406,13 @@ internal class VideoZoom(
     fun brim(on: Boolean, ahead: Boolean = false): Boolean = synchronized(lock) {
         normal = if (on) FilmRegion.BRIM else FilmRegion.WHOLE
         // A film that is only shown smaller is not enlarged either.
-        if (!on || target.sx > 1f || target.sy > 1f || gliding) return true
+        if (target.sx > 1f || target.sy > 1f || gliding) return true
+        if (!on) {
+            // A film that goes on without its fast path gets its hair back: nothing stays enlarged, however little.
+            val now = chip.region()
+            if (now != null && now != FilmRegion.WHOLE && now.closeTo(FilmRegion.BRIM)) chip.show(FilmRegion.WHOLE)
+            return true
+        }
         // The last film ended before it could be put back. This one shows at once that nothing is left to do.
         if (owed && target.isIdentity) putBack()
         if (owed) return false

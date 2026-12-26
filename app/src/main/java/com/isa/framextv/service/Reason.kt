@@ -49,6 +49,9 @@ enum class Reason {
     /** The film started a moment ago; the zoom waits until it has settled. */
     SETTLING,
 
+    /** A Dolby Vision film is still coarse, or its stream still gets finer; it is enlarged once that is over. */
+    SHARPENING,
+
     /** A button was pressed a moment ago; the zoom is off so the app's menus are whole. */
     PEEKING,
 
@@ -102,6 +105,8 @@ data class ReasonInput(
     val noVideo: Boolean = false,
     /** The projector is measuring where the picture ends and has no answer yet. */
     val measuring: Boolean = false,
+    /** The film has bars to remove, but waits for its stream to settle first (Dolby Vision). */
+    val sharpening: Boolean = false,
 )
 
 /** Picks the single most useful explanation. Pure logic. */
@@ -135,6 +140,7 @@ object Reasoner {
             }
         }
         if (i.settling) return Reason.SETTLING
+        if (i.sharpening) return Reason.SHARPENING
         if (i.peeking) return Reason.PEEKING
         return Reason.NOT_PLAYING
     }

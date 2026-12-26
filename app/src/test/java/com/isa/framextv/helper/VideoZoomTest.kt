@@ -123,6 +123,28 @@ class VideoZoomTest {
     }
 
     @Test
+    fun aFilmThatGoesOnWithoutTheFastPathIsWholeAgain() {
+        film.brim(true)
+        assertTrue(chip.shown != FilmRegion.WHOLE)
+        film.brim(false)
+        assertEquals("nothing stays enlarged, however little", FilmRegion.WHOLE, chip.shown)
+        val asked = chip.asked.size
+        film.brim(false)
+        assertEquals("only once", asked, chip.asked.size)
+        // A zoom that is on is not disturbed by it.
+        film.brim(true)
+        film.set(scope)
+        film.brim(false)
+        assertTrue(chip.shown.closeTo(middle))
+        // And with no film there is nothing to ask of the chip.
+        film.reset()
+        chip.playing = false
+        val before = chip.asked.size
+        film.brim(false)
+        assertEquals(before, chip.asked.size)
+    }
+
+    @Test
     fun theNextFilmGetsTheHairAlsoWhenTheLastOneEndedEnlarged() {
         film.set(scope)
         chip.playing = false

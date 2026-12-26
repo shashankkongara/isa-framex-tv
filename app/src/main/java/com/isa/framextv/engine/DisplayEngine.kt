@@ -83,8 +83,20 @@ internal object HelperCommands {
     fun brightness(reply: String?, count: Int): List<Int>? =
         HelperWire.details(reply)?.split(' ')?.map { it.toIntOrNull() ?: return null }?.takeIf { it.size == count }
 
-    /** Turns the projector's fast picture path on, or back to the usual one. */
-    fun fastPath(on: Boolean): String = if (on) "PATH FAST" else "PATH USUAL"
+    /**
+     * Turns the projector's fast picture path on, or back to the usual one. With [zoom] the helper
+     * enlarges the film by it as soon as the path is on, in the same dark moment. It answers once
+     * the picture is back to stay.
+     */
+    fun fastPath(on: Boolean, zoom: ZoomSpec? = null): String {
+        val z = zoom?.clamped()?.takeUnless { it.isIdentity }
+        return when {
+            !on -> "PATH USUAL"
+            z == null -> "PATH FAST"
+            else -> String.format(Locale.US, "PATH FAST %.4f %.4f %.4f %.4f", z.sx, z.sy, z.cx, z.cy) +
+                if (z.isSmaller) String.format(Locale.US, " %.4f", z.size) else ""
+        }
+    }
 
     /** Has the helper turn that path on by itself whenever a Dolby Vision film begins, or no longer. */
     fun watchPath(on: Boolean): String = if (on) "PATH WATCH 1" else "PATH WATCH 0"

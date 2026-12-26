@@ -113,7 +113,11 @@ internal class PatientSignal(
     companion object {
         /** The answers come in a few milliseconds. The next order to zoom may be waiting behind this one. */
         const val LIMIT_MS = 100L
-        const val REST_MS = 15_000L
+        /**
+         * While a film starts, and whenever its stream gets finer, the service is busy for up to a second, and the app
+         * waits for what the film is like now. No question is asked while the one before it is still open.
+         */
+        const val REST_MS = 1_000L
     }
 }
 
