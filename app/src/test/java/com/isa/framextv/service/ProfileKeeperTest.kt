@@ -53,6 +53,33 @@ class ProfileKeeperTest {
     }
 
     @Test
+    fun aResetForgetsTheFilmAndTheAppButNoOtherFilm() {
+        keeper.open(app, "Arrival")
+        keeper.choose(scope239)
+        keeper.open(app, "Dune")
+        assertTrue(keeper.isDefault)
+        keeper.changePrefs(ZoomPrefs(extra = 1.88f))
+        keeper.remember(RememberScope.APP)
+        assertFalse(keeper.isDefault)
+        keeper.reset()
+        assertTrue(keeper.isDefault)
+        assertEquals(Profile(ZoomChoice.Auto, ZoomPrefs()), keeper.profile)
+        assertEquals(RememberScope.TITLE, keeper.scope)
+        assertEquals(setOf("t|$app|arrival"), shelf.saved.keys)
+    }
+
+    @Test
+    fun aResetAlsoEndsAChoiceForThisVisit() {
+        startScope = RememberScope.NONE
+        keeper.open(app, null)
+        keeper.choose(ZoomChoice.Off)
+        assertFalse(keeper.isDefault)
+        keeper.reset()
+        assertEquals(ZoomChoice.Auto, keeper.profile.choice)
+        assertTrue(keeper.isDefault)
+    }
+
+    @Test
     fun aChoiceIsSavedForTheFilm() {
         keeper.open(app, "Dune")
         keeper.choose(scope239)

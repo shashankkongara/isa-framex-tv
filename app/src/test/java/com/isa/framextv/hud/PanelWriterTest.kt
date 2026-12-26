@@ -120,7 +120,7 @@ class PanelWriterTest {
         val text = write(panelState())
         assertEquals(PanelRow.entries, text.rows.map { it.row })
         assertEquals(
-            listOf("Zoom", "Size", "Fill by", "Move picture", "Keep subtitles", "Remember", "Compare", "Open ISA FrameX TV"),
+            listOf("Zoom", "Size", "Fill by", "Move picture", "Keep subtitles", "Remember", "Compare", "Reset to default", "Open ISA FrameX TV"),
             text.rows.map { it.label },
         )
     }
@@ -225,7 +225,7 @@ class PanelWriterTest {
     @Test
     fun rowsThatOkWorksHaveNoArrows() {
         val text = write(panelState(), PanelRow.COMPARE)
-        for (row in listOf(PanelRow.COMPARE, PanelRow.OPEN_APP)) {
+        for (row in listOf(PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)) {
             assertFalse(text.row(row).canGoLeft)
             assertFalse(text.row(row).canGoRight)
         }
@@ -241,6 +241,10 @@ class PanelWriterTest {
         assertEquals("OK to see the original", hint(PanelRow.COMPARE))
         assertEquals("OK to see the zoom again", hint(PanelRow.COMPARE, comparing = true))
         assertEquals("OK to open the app", hint(PanelRow.OPEN_APP))
+        assertEquals("OK to undo all changes for this film and app", hint(PanelRow.RESET))
+        val untouched = write(panelState().copy(isDefault = true), PanelRow.RESET)
+        assertEquals("Everything is on default", untouched.footer)
+        assertFalse(untouched.row(PanelRow.RESET).available)
         assertFalse(write(panelState()).footerIsNotice)
     }
 

@@ -43,6 +43,8 @@ data class PanelState(
     val qualityNote: String? = null,
     /** What the Size row can do for the picture on screen. */
     val sizes: SizeRange = SizeRange(),
+    /** True when nothing was changed for this film and app, so there is nothing to reset. */
+    val isDefault: Boolean = false,
 )
 
 /** What the viewer did in the panel. */
@@ -61,6 +63,9 @@ sealed class PanelAction {
      * before it closes if it last sent true, so a comparison never outlives the panel.
      */
     data class Compare(val showOriginal: Boolean) : PanelAction()
+
+    /** Forget what was changed for this film and this app, and go back to what every film starts with. */
+    object Reset : PanelAction()
 
     /** Open the app's own settings screen. */
     object OpenApp : PanelAction()

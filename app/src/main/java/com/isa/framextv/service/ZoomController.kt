@@ -589,6 +589,7 @@ class ZoomController(
         val now = SystemClock.uptimeMillis()
         return PanelState(
             appName = pkg?.let { appName(it) } ?: "",
+            isDefault = keeper.isDefault,
             title = keeper.title,
             choice = keeper.profile.choice,
             prefs = keeper.profile.prefs,
@@ -640,6 +641,11 @@ class ZoomController(
                 is PanelAction.Compare -> {
                     comparing = action.showOriginal
                     decide("panel compare")
+                }
+                PanelAction.Reset -> {
+                    keeper.reset()
+                    hint.viewerActed()
+                    decide("panel reset")
                 }
                 PanelAction.OpenApp -> {
                     // The panel goes away even when the app's screen cannot be opened.

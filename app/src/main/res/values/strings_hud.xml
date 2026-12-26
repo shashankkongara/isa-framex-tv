@@ -10,6 +10,7 @@
     <string name="hud_row_subtitles">Keep subtitles</string>
     <string name="hud_row_remember">Remember</string>
     <string name="hud_row_compare">Compare</string>
+    <string name="hud_row_reset">Reset to default</string>
     <!-- %1$s is this app's own name. -->
     <string name="hud_row_open_app">Open %1$s</string>
 
@@ -47,6 +48,8 @@
     <string name="hud_hint_change">Left or right to change</string>
     <string name="hud_hint_compare">OK to see the original</string>
     <string name="hud_hint_compare_end">OK to see the zoom again</string>
+    <string name="hud_hint_reset">OK to undo all changes for this film and app</string>
+    <string name="hud_hint_reset_done">Everything is on default</string>
     <string name="hud_hint_open_app">OK to open the app</string>
     <string name="hud_hint_crop_only">This zoom method can only crop</string>
     <!-- %1$s is the short name of the zoom method in use, such as Magnifier. -->

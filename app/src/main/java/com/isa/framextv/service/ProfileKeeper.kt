@@ -160,6 +160,23 @@ class ProfileKeeper(
         store()
     }
 
+    /** True when nothing was changed for the film and the app in front. */
+    val isDefault: Boolean get() = place == null && visit?.pkg != pkg && profile == defaults().first
+
+    /**
+     * Forgets what the viewer changed for this film, for its app and for this visit. The film then has
+     * what every film starts with. Choices for other films in the app stay.
+     */
+    fun reset() {
+        val app = pkg ?: return
+        if (!passing) {
+            shelf.forget(RememberScope.TITLE, app, title)
+            shelf.forget(RememberScope.APP, app, null)
+        }
+        if (visit?.pkg == app) visit = null
+        open(app, title, passing)
+    }
+
     /**
      * The on/off button: switches the zoom off, or back to what it was (automatic when that is
      * not known). Returns true when the zoom is now on.

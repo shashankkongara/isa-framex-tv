@@ -20,6 +20,7 @@ internal enum class Word(val resId: Int) {
     ROW_SUBTITLES(R.string.hud_row_subtitles),
     ROW_REMEMBER(R.string.hud_row_remember),
     ROW_COMPARE(R.string.hud_row_compare),
+    ROW_RESET(R.string.hud_row_reset),
     ROW_OPEN_APP(R.string.hud_row_open_app),
 
     ZOOM_OFF(R.string.hud_zoom_off),
@@ -47,6 +48,8 @@ internal enum class Word(val resId: Int) {
     HINT_CHANGE(R.string.hud_hint_change),
     HINT_COMPARE(R.string.hud_hint_compare),
     HINT_COMPARE_END(R.string.hud_hint_compare_end),
+    HINT_RESET(R.string.hud_hint_reset),
+    HINT_RESET_DONE(R.string.hud_hint_reset_done),
     HINT_OPEN_APP(R.string.hud_hint_open_app),
     HINT_CROP_ONLY(R.string.hud_hint_crop_only),
     HINT_CROP_ONLY_NAMED(R.string.hud_hint_crop_only_named),
@@ -111,10 +114,12 @@ internal fun oneLine(text: String?): String? = text?.replace(WHITESPACE, " ")?.t
 /** Puts a [PanelState] into words. Plain logic, so the labels can be unit tested. */
 internal object PanelWriter {
 
+    private val OK_ROWS = setOf(PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)
+
     /** The panel for [state], with the viewer on row [selected] and comparing or not. */
     fun write(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): PanelText {
-        // Compare and Open show nothing that says they want OK, so there the hint stays.
-        val notice = oneLine(state.notice).takeUnless { selected == PanelRow.COMPARE || selected == PanelRow.OPEN_APP }
+        // The rows that want OK show nothing that says so, so there the hint stays.
+        val notice = oneLine(state.notice).takeUnless { selected in OK_ROWS }
         return PanelText(
             appName = oneLine(state.appName),
             title = oneLine(state.title),
@@ -193,6 +198,7 @@ internal object PanelWriter {
                 row, words.say(Word.ROW_COMPARE), if (comparing) words.say(Word.COMPARE_ORIGINAL) else null,
                 selected, true, false, false,
             )
+            PanelRow.RESET -> RowText(row, words.say(Word.ROW_RESET), null, selected, !state.isDefault, false, false)
             PanelRow.OPEN_APP ->
                 RowText(row, words.say(Word.ROW_OPEN_APP, words.say(Word.APP_NAME)), null, selected, true, false, false)
         }
@@ -230,6 +236,7 @@ internal object PanelWriter {
     private fun hint(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): String = when (selected) {
         PanelRow.SHAPE -> if (state.canStretch) words.say(Word.HINT_CHANGE) else cropOnlyHint(state, words)
         PanelRow.COMPARE -> words.say(if (comparing) Word.HINT_COMPARE_END else Word.HINT_COMPARE)
+        PanelRow.RESET -> words.say(if (state.isDefault) Word.HINT_RESET_DONE else Word.HINT_RESET)
         PanelRow.OPEN_APP -> words.say(Word.HINT_OPEN_APP)
         PanelRow.ZOOM, PanelRow.SIZE, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
     }

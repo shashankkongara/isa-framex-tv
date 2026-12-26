@@ -40,7 +40,7 @@ class PanelSessionTest {
         }
         assertEquals(PanelRow.entries + listOf(PanelRow.OPEN_APP, PanelRow.OPEN_APP), visited)
         session.press(PanelButton.UP, panelState())
-        assertEquals(PanelRow.COMPARE, session.selected)
+        assertEquals(PanelRow.RESET, session.selected)
     }
 
     @Test
@@ -180,6 +180,14 @@ class PanelSessionTest {
             session.press(PanelButton.BACK, panelState()),
         )
         assertFalse(session.comparing)
+    }
+
+    @Test
+    fun okResetsWhenThereIsSomethingToReset() {
+        val session = sessionOn(PanelRow.RESET)
+        assertEquals(actions(PanelAction.Reset), session.press(PanelButton.OK, panelState()))
+        assertEquals(actions(), session.press(PanelButton.OK, panelState().copy(isDefault = true)))
+        assertEquals("the arrows do nothing", actions(), session.press(PanelButton.RIGHT, panelState()))
     }
 
     @Test

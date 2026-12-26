@@ -489,7 +489,8 @@ A *profile* is what the viewer wants: a choice (Off, Auto or a fixed shape such 
 goes on. The service passes the remote's buttons to it.
 
 - At the top: app, title, zoom, bars found, picture quality.
-- Rows: Zoom, Size, Fill by, Move picture, Keep subtitles, Remember, Compare, Open ISA FrameX TV.
+- Rows: Zoom, Size, Fill by, Move picture, Keep subtitles, Remember, Compare, Reset to default, Open ISA FrameX TV.
+- "Reset to default" forgets what was changed for this film and its app. What the zoom settings say for new films stays.
 - Up and down choose a row, left and right change it, Back closes it. After 15 seconds without a button it closes by itself.
 - While it is open, a choice is shown at once, also in a paused film.
 - When the whole screen is enlarged, the panel would be too. So it is drawn smaller by the same factor and follows the glide.

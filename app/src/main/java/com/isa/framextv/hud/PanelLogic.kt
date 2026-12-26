@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 // It uses nothing of Android but key code numbers, so the unit tests can run it as it is.
 
 /** The rows of the quick panel the viewer can stop on, top to bottom. */
-internal enum class PanelRow { ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, COMPARE, OPEN_APP }
+internal enum class PanelRow { ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, COMPARE, RESET, OPEN_APP }
 
 /** What a remote button means to the panel. */
 internal enum class PanelButton {
@@ -367,7 +367,7 @@ internal class PanelSession {
         PanelButton.DOWN -> Outcome(moveBy(1))
         PanelButton.LEFT -> Outcome(listOfNotNull(change(state, forward = false)))
         PanelButton.RIGHT -> Outcome(listOfNotNull(change(state, forward = true)))
-        PanelButton.OK -> confirm()
+        PanelButton.OK -> confirm(state)
         PanelButton.BACK -> Outcome(stopComparing() + PanelAction.Close, closes = true)
     }
 
@@ -405,18 +405,19 @@ internal class PanelSession {
         PanelRow.SUBTITLES -> prefsChange(state, state.prefs.copy(keepSubtitles = !state.prefs.keepSubtitles))
         PanelRow.REMEMBER ->
             PanelAction.Remember(Steps.around(RememberScope.entries, state.remember, forward))
-        PanelRow.COMPARE, PanelRow.OPEN_APP -> null
+        PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
     }
 
     /** Nothing is sent when a step changed nothing (the end of a scale was reached). */
     private fun prefsChange(state: PanelState, next: ZoomPrefs): PanelAction? =
         if (next == state.prefs) null else PanelAction.ChangePrefs(next)
 
-    private fun confirm(): Outcome = when (selected) {
+    private fun confirm(state: PanelState): Outcome = when (selected) {
         PanelRow.COMPARE -> {
             comparing = !comparing
             Outcome(listOf(PanelAction.Compare(comparing)))
         }
+        PanelRow.RESET -> Outcome(if (state.isDefault) emptyList() else listOf(PanelAction.Reset))
         // Opening the app ends the panel's job, so the host is told both.
         PanelRow.OPEN_APP -> Outcome(listOf(PanelAction.OpenApp, PanelAction.Close), closes = true)
         // On the rows with a value, left and right change it and OK does nothing: a viewer who
