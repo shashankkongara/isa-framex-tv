@@ -18,8 +18,10 @@ import com.isa.framextv.hud.KindState
 import com.isa.framextv.sense.PictureMenu
 
 /**
- * Looks after the kind of picture the apps are asked for (Dolby Vision, HDR10, SDR): shows the box beside
- * the projector's picture menu, and has the helper make the change when it does no harm. Main thread only.
+ * Looks after the kind of picture the apps are asked for (Dolby Vision, HDR10, SDR), and has the helper
+ * make the change when it does no harm. The box beside the projector's picture menu is gone, because the
+ * viewer did not want it: whatever was chosen in it goes back to Dolby Vision. It only comes up by the
+ * debug command. Main thread only.
  */
 internal class KindKeeper(
     private val service: AccessibilityService,
@@ -47,6 +49,7 @@ internal class KindKeeper(
 
     fun start() {
         running = true
+        settings.pictureKind = PictureKind.DOLBY_VISION
         menu.start()
         menu.windowsChanged()
         linkChanged()
@@ -95,7 +98,7 @@ internal class KindKeeper(
         "possible=${rule.isPossible}, failed=${rule.failed}, menu open=$menuOpen, box=${box.isShowing}"
 
     private fun showOrHide() {
-        if (running && (menuOpen || pretended) && rule.isPossible && settings.enabled) box.show(controller.screenZoom) else box.hide()
+        if (running && pretended && rule.isPossible && settings.enabled) box.show(controller.screenZoom) else box.hide()
     }
 
     private fun state() = KindState(settings.pictureKind, rule.active, appToRestart()?.let(controller::nameOf), rule.failed)

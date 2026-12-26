@@ -139,9 +139,9 @@ class PathSwitchTest {
     fun thePathAloneLeavesTheFilmAtItsSize() {
         duringTurn = { switch.note(StreamNote.FAST) }
         switch.change(true, null)
+        assertEquals("the hair goes in the dark", listOf("order: fast", "hair off", "order done"), done.take(3))
         switch.change(true, Projector.Zoom.IDENTITY)
         assertEquals(0, done.count { it == "enlarged" })
-        assertEquals(2, done.count { it == "hair off" })
     }
 
     @Test

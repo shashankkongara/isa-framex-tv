@@ -38,7 +38,10 @@ internal class PathSwitch(
     /** Runs something on another thread. */
     private val aside: (() -> Unit) -> Unit = { Thread(it, "framex-switch").apply { isDaemon = true }.start() },
 ) {
-    private class Waiting(val zoom: Projector.Zoom) {
+    private class Waiting(
+        /** Null for a film that is to keep its size for now: it only loses its outermost hair. */
+        val zoom: Projector.Zoom?,
+    ) {
         val done = CountDownLatch(1)
     }
 
@@ -51,7 +54,7 @@ internal class PathSwitch(
         val mine = waiting.getAndSet(null) ?: return
         aside {
             try {
-                enlarge(mine.zoom)?.let { HelperLog.w("the film was not enlarged with its picture path: $it") }
+                if (mine.zoom == null) brim(true) else enlarge(mine.zoom)?.let { HelperLog.w("the film was not enlarged with its picture path: $it") }
             } catch (t: Throwable) {
                 HelperLog.w("the film was not enlarged with its picture path: $t")
             } finally {
@@ -67,13 +70,14 @@ internal class PathSwitch(
      */
     @Synchronized
     fun change(fast: Boolean, zoom: Projector.Zoom?) {
-        val mine = zoom?.takeIf { fast && !it.isIdentity }?.let { Waiting(it) }
+        // The hair, too, has to go in the dark: after it that would be a dark moment of its own.
+        val mine = if (fast) Waiting(zoom?.takeUnless { it.isIdentity }) else null
         waiting.set(mine)
         try {
             turn(fast)
         } catch (t: Throwable) {
             // Enlarged all the same, by a word of the log that the order did not wait for: not on the usual path.
-            if (mine != null && waiting.getAndSet(null) == null) {
+            if (mine?.zoom != null && waiting.getAndSet(null) == null) {
                 mine.done.await(ENLARGE_LIMIT_MS, TimeUnit.MILLISECONDS)
                 runCatching { shrink() }
             }
@@ -82,7 +86,7 @@ internal class PathSwitch(
         if (mine != null) {
             if (waiting.getAndSet(null) != null) {
                 // The log did not say so in time, or the path was on already.
-                runCatching { enlarge(mine.zoom) }
+                mine.zoom?.let { runCatching { enlarge(it) } }
             } else {
                 mine.done.await(ENLARGE_LIMIT_MS, TimeUnit.MILLISECONDS)
             }
