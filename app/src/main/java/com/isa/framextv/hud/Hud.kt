@@ -2,7 +2,9 @@ package com.isa.framextv.hud
 
 import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.PictureRect
+import com.isa.framextv.core.PictureSetting
 import com.isa.framextv.core.RememberScope
+import com.isa.framextv.core.SettingValue
 import com.isa.framextv.core.SizeRange
 import com.isa.framextv.core.ZoomChoice
 import com.isa.framextv.core.ZoomPrefs
@@ -48,6 +50,8 @@ data class PanelState(
     val isDefault: Boolean = false,
     /** The kind of picture the apps are asked for, or null when that cannot be changed here. */
     val kind: PictureKind? = null,
+    /** The projector's own picture settings, as far as they can be read. */
+    val picture: Map<PictureSetting, SettingValue> = emptyMap(),
     /** The app that has to start again when it is changed, by name, or null. */
     val kindRestarts: String? = null,
 )
@@ -71,6 +75,9 @@ sealed class PanelAction {
 
     /** Forget what was changed for this film and this app, and go back to what every film starts with. */
     object Reset : PanelAction()
+
+    /** Set one of the projector's picture settings. */
+    data class Tune(val setting: PictureSetting, val value: Int) : PanelAction()
 
     /** Have the apps asked for [kind] from now on. The app on screen starts again, or it would not notice. */
     data class SwitchKind(val kind: PictureKind) : PanelAction()

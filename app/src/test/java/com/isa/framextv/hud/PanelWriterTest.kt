@@ -121,9 +121,9 @@ class PanelWriterTest {
     @Test
     fun theRowsComeInOrderWithTheirNames() {
         val text = write(panelState())
-        assertEquals(PanelRow.entries, text.rows.map { it.row })
+        assertEquals(PanelRow.ZOOM.page, text.rows.map { it.row })
         assertEquals(
-            listOf("Zoom", "Size", "Fill by", "Move picture", "Keep subtitles", "Remember", "Picture type", "Compare", "Reset to default", "Open ISA FrameX TV"),
+            listOf("Zoom", "Size", "Fill by", "Move picture", "Keep subtitles", "Remember", "Picture settings", "Compare", "Reset to default", "Open ISA FrameX TV"),
             text.rows.map { it.label },
         )
     }
@@ -200,9 +200,9 @@ class PanelWriterTest {
     @Test
     fun onlyRowsThatOkWorksShowTheOkKey() {
         fun rows(state: PanelState) = write(state).rows.filter { it.takesOk }.map { it.row }
-        assertEquals(listOf(PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP), rows(panelState()))
+        assertEquals(listOf(PanelRow.PICTURE, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP), rows(panelState()))
         // With nothing to reset, OK does nothing there.
-        assertEquals(listOf(PanelRow.COMPARE, PanelRow.OPEN_APP), rows(panelState().copy(isDefault = true)))
+        assertEquals(listOf(PanelRow.PICTURE, PanelRow.COMPARE, PanelRow.OPEN_APP), rows(panelState().copy(isDefault = true)))
     }
 
     @Test
@@ -248,7 +248,7 @@ class PanelWriterTest {
         assertFalse(row.canGoLeft)
         assertFalse(row.canGoRight)
         // Every other row stays usable.
-        val others = write(panelState(canStretch = false)).rows.filter { it.row != PanelRow.SHAPE && it.row != PanelRow.KIND }
+        val others = write(panelState(canStretch = false)).rows.filter { it.row != PanelRow.SHAPE }
         assertTrue(others.all { it.available })
     }
 

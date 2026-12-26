@@ -6,6 +6,7 @@ import com.isa.framextv.R
 import com.isa.framextv.core.FilmPicture
 import com.isa.framextv.core.Hdr
 import com.isa.framextv.core.PictureKind
+import com.isa.framextv.core.PictureSetting
 import com.isa.framextv.core.Spot
 import com.isa.framextv.core.ZoomSpec
 import com.isa.framextv.helper.Protocol
@@ -100,6 +101,17 @@ internal object HelperCommands {
 
     /** Has the helper turn that path on by itself whenever a Dolby Vision film begins, or no longer. */
     fun watchPath(on: Boolean): String = if (on) "PATH WATCH 1" else "PATH WATCH 0"
+
+    /** Asks for the projector's picture settings. */
+    const val TUNE = "TUNE"
+
+    fun tune(setting: PictureSetting, value: Int): String = "TUNE ${setting.key} $value"
+
+    /** The settings that [reply] tells of; none when the projector cannot be asked. */
+    fun tuned(reply: String?): Map<PictureSetting, Int> = HelperWire.details(reply).orEmpty().split(' ').mapNotNull { part ->
+        val setting = PictureSetting.of(part.substringBefore('=')) ?: return@mapNotNull null
+        part.substringAfter('=', "").toIntOrNull()?.let { setting to it }
+    }.toMap()
 
     /** Has the apps asked for [kind], and ends [restart], a video app, so that it notices at once. */
     fun kind(kind: PictureKind, restart: String? = null): String =

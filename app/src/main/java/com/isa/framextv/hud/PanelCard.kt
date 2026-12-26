@@ -39,6 +39,7 @@ internal class PanelCard(context: Context) {
     private val qualityBadge = hudLine(context, R.dimen.hud_text_small, R.color.hud_badge_text)
     private val qualityNumbers = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
     private val qualityNote = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
+    private val dividers = HashMap<PanelRow, View>()
     private val rows = PanelRow.entries.map { RowViews(context, isScale = it in SCALES) }
     private val footer = hudLine(context, R.dimen.hud_text_small, R.color.hud_text_soft)
 
@@ -87,7 +88,7 @@ internal class PanelCard(context: Context) {
 
         addDivider(context, headerGap)
         for ((row, views) in PanelRow.entries.zip(rows)) {
-            if (row in STARTS_A_GROUP) addDivider(context, px(R.dimen.hud_divider_gap))
+            if (row in STARTS_A_GROUP) dividers[row] = addDivider(context, px(R.dimen.hud_divider_gap))
             view.addView(views.box, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
 
@@ -110,7 +111,14 @@ internal class PanelCard(context: Context) {
         show(qualityBadge, parts?.first)
         show(qualityNumbers, parts?.second)
         show(qualityNote, text.qualityNote)
-        for ((index, row) in text.rows.withIndex()) rows.getOrNull(index)?.draw(row)
+        // One page at a time: the rows of the other take up no room.
+        val shown = text.rows.associateBy { it.row }
+        for ((row, views) in PanelRow.entries.zip(rows)) {
+            val line = shown[row]
+            views.box.visibility = if (line == null) View.GONE else View.VISIBLE
+            dividers[row]?.visibility = views.box.visibility
+            line?.let(views::draw)
+        }
         show(footer, text.footer)
         footer.setTextColor(if (text.footerIsNotice) ink else softInk)
     }
@@ -129,13 +137,14 @@ internal class PanelCard(context: Context) {
         view.setPadding(x, y, x, y)
     }
 
-    private fun addDivider(context: Context, gapAbove: Int) {
+    private fun addDivider(context: Context, gapAbove: Int): View {
         val divider = View(context)
         divider.setBackgroundColor(context.getColor(R.color.hud_divider))
         val spot = LinearLayout.LayoutParams(MATCH_PARENT, px(R.dimen.hud_hairline))
         val inset = px(R.dimen.hud_text_inset)
         spot.setMargins(inset, gapAbove, inset, px(R.dimen.hud_divider_gap))
         view.addView(divider, spot)
+        return divider
     }
 
     private fun line(inset: Int, gapAbove: Int): LinearLayout.LayoutParams {
@@ -240,9 +249,9 @@ internal class PanelCard(context: Context) {
         const val UNAVAILABLE_ALPHA = 0.4f
 
         /** The rows whose value is a place on a scale. */
-        val SCALES = setOf(PanelRow.SIZE, PanelRow.MOVE)
+        val SCALES = setOf(PanelRow.SIZE, PanelRow.MOVE) + PanelRow.entries.filter { it.setting != null }
 
         /** The rows with a line above them: first the picture, then what is kept, then what OK does. */
-        val STARTS_A_GROUP = setOf(PanelRow.SUBTITLES, PanelRow.KIND, PanelRow.COMPARE)
+        val STARTS_A_GROUP = setOf(PanelRow.SUBTITLES, PanelRow.PICTURE, PanelRow.COLOUR)
     }
 }

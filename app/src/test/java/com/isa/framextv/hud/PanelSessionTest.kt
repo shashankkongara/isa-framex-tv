@@ -3,7 +3,9 @@ package com.isa.framextv.hud
 import android.view.KeyEvent
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.PictureKind
+import com.isa.framextv.core.PictureSetting
 import com.isa.framextv.core.RememberScope
+import com.isa.framextv.core.SettingValue
 import com.isa.framextv.core.Shape
 import com.isa.framextv.core.SizeRange
 import com.isa.framextv.core.ZoomChoice
@@ -18,6 +20,10 @@ import org.junit.Test
 class PanelSessionTest {
 
     private fun PanelSession.goTo(row: PanelRow, state: PanelState = panelState()) {
+        if (row.isPicture && !selected.isPicture) {
+            goTo(PanelRow.PICTURE, state)
+            press(PanelButton.OK, state)
+        }
         while (selected.ordinal < row.ordinal) press(PanelButton.DOWN, state)
         while (selected.ordinal > row.ordinal) press(PanelButton.UP, state)
         assertEquals(row, selected)
@@ -35,11 +41,11 @@ class PanelSessionTest {
         assertEquals(PanelRow.ZOOM, session.selected)
 
         val visited = ArrayList<PanelRow>()
-        repeat(PanelRow.entries.size + 2) {
+        repeat(PanelRow.ZOOM.page.size + 2) {
             visited.add(session.selected)
             assertEquals(actions(), session.press(PanelButton.DOWN, panelState()))
         }
-        assertEquals(PanelRow.entries + listOf(PanelRow.OPEN_APP, PanelRow.OPEN_APP), visited)
+        assertEquals(PanelRow.ZOOM.page + listOf(PanelRow.OPEN_APP, PanelRow.OPEN_APP), visited)
         session.press(PanelButton.UP, panelState())
         assertEquals(PanelRow.RESET, session.selected)
     }
@@ -184,6 +190,20 @@ class PanelSessionTest {
     }
 
     @Test
+    fun thePictureSettingsAreAPageOfTheirOwn() {
+        val state = panelState().copy(picture = mapOf(PictureSetting.COLOUR to SettingValue(99, 50)))
+        val session = PanelSession().apply { goTo(PanelRow.COLOUR, state) }
+        assertEquals(actions(PanelAction.Tune(PictureSetting.COLOUR, 100)), session.press(PanelButton.RIGHT, state))
+        assertEquals(actions(PanelAction.Tune(PictureSetting.COLOUR, 98)), session.press(PanelButton.LEFT, state))
+        val full = state.copy(picture = mapOf(PictureSetting.COLOUR to SettingValue(100, 50)))
+        assertEquals("the end of the scale", actions(), session.press(PanelButton.RIGHT, full))
+        assertEquals("not known", actions(), session.press(PanelButton.RIGHT, panelState()))
+        assertEquals("Back goes to the first page only", actions(), session.press(PanelButton.BACK, state))
+        assertEquals(PanelRow.PICTURE, session.selected)
+        assertTrue(session.press(PanelButton.BACK, state).closes)
+    }
+
+    @Test
     fun onePressChangesThePictureTypeAndClosesThePanel() {
         fun press(kind: PictureKind?) = sessionOn(PanelRow.KIND).press(PanelButton.OK, panelState().copy(kind = kind))
         assertEquals(
@@ -224,7 +244,7 @@ class PanelSessionTest {
     fun heldArrowsRepeatOnlyAlongTheRowsAndTheScales() {
         for (row in PanelRow.entries) {
             val session = sessionOn(row)
-            val scale = row == PanelRow.SIZE || row == PanelRow.MOVE
+            val scale = row == PanelRow.SIZE || row == PanelRow.MOVE || row.setting != null
             assertTrue(session.repeats(PanelButton.UP) && session.repeats(PanelButton.DOWN))
             assertEquals(scale, session.repeats(PanelButton.LEFT))
             assertEquals(scale, session.repeats(PanelButton.RIGHT))

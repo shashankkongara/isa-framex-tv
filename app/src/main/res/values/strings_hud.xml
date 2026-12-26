@@ -10,6 +10,13 @@
     <string name="hud_row_subtitles">Keep subtitles</string>
     <string name="hud_row_remember">Remember</string>
     <string name="hud_row_compare">Compare</string>
+    <string name="hud_row_picture">Picture settings</string>
+    <string name="hud_row_colour">Colour</string>
+    <string name="hud_row_contrast">Contrast</string>
+    <string name="hud_row_sharpness">Sharpness</string>
+    <string name="hud_row_laser">Laser light</string>
+    <string name="hud_hint_picture">OK for colour, sharpness, light and picture type</string>
+    <string name="hud_hint_tune">Left or right to change, Back when done</string>
     <string name="hud_row_kind">Picture type</string>
     <string name="hud_kind_unknown">Not known</string>
     <!-- %1$s is Dolby Vision or HDR10, %2$s the app on screen. -->

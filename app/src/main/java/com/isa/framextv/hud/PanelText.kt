@@ -22,6 +22,13 @@ internal enum class Word(val resId: Int) {
     ROW_REMEMBER(R.string.hud_row_remember),
     ROW_COMPARE(R.string.hud_row_compare),
     ROW_KIND(R.string.hud_row_kind),
+    ROW_PICTURE(R.string.hud_row_picture),
+    ROW_COLOUR(R.string.hud_row_colour),
+    ROW_CONTRAST(R.string.hud_row_contrast),
+    ROW_SHARPNESS(R.string.hud_row_sharpness),
+    ROW_LASER(R.string.hud_row_laser),
+    HINT_PICTURE(R.string.hud_hint_picture),
+    HINT_TUNE(R.string.hud_hint_tune),
     ROW_RESET(R.string.hud_row_reset),
     ROW_OPEN_APP(R.string.hud_row_open_app),
 
@@ -147,20 +154,20 @@ internal const val QUALITY_GAP = " · "
 /** Puts a [PanelState] into words. Plain logic, so the labels can be unit tested. */
 internal object PanelWriter {
 
-    private val OK_ROWS = setOf(PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)
+    private val OK_ROWS = setOf(PanelRow.PICTURE, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)
 
     /** The panel for [state], with the viewer on row [selected] and comparing or not. */
     fun write(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): PanelText {
         // On the rows that want OK the hint says what it does, so there it stays. So it does at the one
         // size where nothing is cut off: in an app that tells no title a notice is up all the time.
         val atWhole = selected == PanelRow.SIZE && SizeSteps.isWhole(state.prefs, state.sizes)
-        val notice = oneLine(state.notice).takeUnless { selected in OK_ROWS || atWhole }
+        val notice = oneLine(state.notice).takeUnless { selected in OK_ROWS || selected.isPicture || atWhole }
         return PanelText(
             appName = oneLine(state.appName),
             title = oneLine(state.title),
             zoom = zoomLine(state, words),
             detection = detectionLine(state, words),
-            rows = PanelRow.entries.map { row(it, state, it == selected, comparing, words) },
+            rows = selected.page.map { row(it, state, it == selected, comparing, words) },
             footer = notice ?: hint(state, selected, comparing, words),
             footerIsNotice = notice != null,
             quality = oneLine(state.quality),
@@ -250,6 +257,11 @@ internal object PanelWriter {
                 row, words.say(Word.ROW_COMPARE), if (comparing) words.say(Word.COMPARE_ORIGINAL) else null,
                 selected, true, false, false, takesOk = true,
             )
+            PanelRow.PICTURE -> RowText(row, words.say(Word.ROW_PICTURE), null, selected, true, false, false, takesOk = true)
+            PanelRow.COLOUR -> settingRow(row, Word.ROW_COLOUR, state, selected, words)
+            PanelRow.CONTRAST -> settingRow(row, Word.ROW_CONTRAST, state, selected, words)
+            PanelRow.SHARPNESS -> settingRow(row, Word.ROW_SHARPNESS, state, selected, words)
+            PanelRow.LASER -> settingRow(row, Word.ROW_LASER, state, selected, words)
             PanelRow.KIND -> RowText(
                 row, words.say(Word.ROW_KIND), state.kind?.let { kindLabel(it, words) } ?: words.say(Word.KIND_UNKNOWN),
                 selected, state.kind != null, false, false, takesOk = state.kind != null,
@@ -299,11 +311,25 @@ internal object PanelWriter {
         PanelRow.SHAPE -> if (state.canStretch) words.say(Word.HINT_CHANGE) else cropOnlyHint(state, words)
         PanelRow.COMPARE -> words.say(if (comparing) Word.HINT_COMPARE_END else Word.HINT_COMPARE)
         PanelRow.KIND -> kindHint(state, words)
+        PanelRow.PICTURE -> words.say(Word.HINT_PICTURE)
+        PanelRow.COLOUR, PanelRow.CONTRAST, PanelRow.SHARPNESS, PanelRow.LASER ->
+            words.say(if (state.picture.containsKey(selected.setting)) Word.HINT_TUNE else Word.HINT_KIND_NONE)
         PanelRow.RESET -> words.say(if (state.isDefault) Word.HINT_RESET_DONE else Word.HINT_RESET)
         PanelRow.OPEN_APP -> words.say(Word.HINT_OPEN_APP)
         PanelRow.SIZE ->
             words.say(if (SizeSteps.isWhole(state.prefs, state.sizes)) Word.HINT_SIZE_WHOLE else Word.HINT_CHANGE)
         PanelRow.ZOOM, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
+    }
+
+    /** A row for one of the projector's settings. The mark on its scale is where it stood when the panel was opened. */
+    private fun settingRow(row: PanelRow, name: Word, state: PanelState, selected: Boolean, words: Words): RowText {
+        val setting = row.setting
+        val value = setting?.let { state.picture[it] } ?: return RowText(row, words.say(name), words.say(Word.KIND_UNKNOWN), selected, false, false, false)
+        val max = setting.max
+        return RowText(
+            row, words.say(name), value.now.toString(), selected, true, canGoLeft = value.now > 0, canGoRight = value.now < max,
+            gauge = Gauge.Scale(value.now / max.toFloat(), value.before / max.toFloat()),
+        )
     }
 
     private fun kindLabel(kind: PictureKind, words: Words): String = words.say(

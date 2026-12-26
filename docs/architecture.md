@@ -493,7 +493,9 @@ goes on. The service passes the remote's buttons to it.
 - At the top: title and app, and a small drawing of the screen with the film on it, made from the zoom that is on. What is cut off
   hangs over its edge, bars show as gaps. Beside it: zoom or bars found, and the picture quality.
 - Size and Move picture have a scale with a mark at the untouched value, Keep subtitles has a switch. Rows that OK works show an "OK" key.
-- Rows: Zoom, Size, Fill by, Move picture, Keep subtitles, Remember, Compare, Reset to default, Open ISA FrameX TV.
+- Rows: Zoom, Size, Fill by, Move picture, Keep subtitles, Remember, Picture settings, Compare, Reset to default, Open ISA FrameX TV.
+- "Picture settings" opens a second page: Picture type (Dolby Vision or HDR10), Colour, Contrast, Sharpness, Laser light. These are the projector's own
+  settings of the picture mode that is on (`TUNE`, calls 45, 41, 47 and 10; the reading call is the next number). Back returns to the first page.
 - "Reset to default" forgets what was changed for this film and its app. What the zoom settings say for new films stays.
 - Up and down choose a row, left and right change it, Back closes it. After 15 seconds without a button it closes by itself.
 - While it is open, a choice is shown at once, also in a paused film.

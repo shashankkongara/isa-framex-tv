@@ -147,6 +147,9 @@ class ZoomController(
     /** How good the picture is that the app in front sends. Only told, never a reason to zoom or not. */
     private val quality = QualityWatch()
 
+    /** The projector's own picture settings, for the panel. */
+    private val desk = PictureDesk { line, onReply -> helper.request(line) { reply -> safely("picture settings") { onReply(reply) } } }
+
     /** Says when a Dolby Vision film may be enlarged, so that neither a shade nor a flicker is seen. */
     private val gate = DolbyGate(isOn = { settings.evenDolby && engines.active?.id == EngineId.VIDEO })
 
@@ -438,6 +441,7 @@ class ZoomController(
             shownState = null
             p.setScreenZoom(engines.screenZoom)
             p.show()
+            desk.open { panel?.refresh() }
             val now = SystemClock.uptimeMillis()
             val zoomed = !engines.wanted.isIdentity
             if (remeasure.beginForPanel(now, zoomed, probe.isAvailable, detection.geometry.isLayerSettled)) pacer.event()
@@ -614,6 +618,7 @@ class ZoomController(
             isDefault = keeper.isDefault,
             kind = kindNow(),
             kindRestarts = kindRestarts(),
+            picture = desk.now(),
             title = keeper.title,
             choice = keeper.profile.choice,
             prefs = keeper.profile.prefs,
@@ -671,6 +676,7 @@ class ZoomController(
                     hint.viewerActed()
                     decide("panel reset")
                 }
+                is PanelAction.Tune -> desk.change(action.setting, action.value)
                 is PanelAction.SwitchKind -> switchKind(action.kind)
                 PanelAction.OpenApp -> {
                     // The panel goes away even when the app's screen cannot be opened.

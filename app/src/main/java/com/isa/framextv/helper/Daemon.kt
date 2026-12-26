@@ -115,6 +115,7 @@ internal class Daemon(private val usualPort: Int) {
     }
     private val corners = CornerDesk { SystemClock.uptimeMillis() - lastHeard < Protocol.WATCHDOG_MS }
     private val kinds = KindSwitch()
+    private val tuner = PictureTuner(HisenseChip::ask)
     private val apkPath = Apk.path()
 
     /** In the order they connected. Guarded by itself. */
@@ -335,6 +336,11 @@ internal class Daemon(private val usualPort: Int) {
         Command.AlignClose -> corners.close()
         is Command.Shell -> command.task.run().line()
         Command.KindNow -> "OK kind=${kinds.now()?.key ?: "other"}"
+        Command.Tuned -> "OK " + tuner.read().entries.joinToString(" ") { "${it.key.key}=${it.value}" }
+        is Command.Tune -> {
+            tuner.change(command.setting, command.value)
+            "OK"
+        }
         is Command.Kind -> {
             val before = kinds.now()
             kinds.turnTo(command.kind)

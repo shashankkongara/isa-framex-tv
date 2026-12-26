@@ -2,6 +2,7 @@ package com.isa.framextv.hud
 
 import android.view.KeyEvent
 import com.isa.framextv.core.PictureKind
+import com.isa.framextv.core.PictureSetting
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.RememberScope
 import com.isa.framextv.core.Shape
@@ -20,7 +21,23 @@ import kotlin.math.roundToInt
 // It uses nothing of Android but key code numbers, so the unit tests can run it as it is.
 
 /** The rows of the quick panel the viewer can stop on, top to bottom. */
-internal enum class PanelRow { ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, KIND, COMPARE, RESET, OPEN_APP }
+internal enum class PanelRow(
+    /** The projector's setting that this row changes. */
+    val setting: PictureSetting? = null,
+    /** True for the rows of the second page, which the row [PICTURE] opens. */
+    val isPicture: Boolean = setting != null,
+) {
+    ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, PICTURE, COMPARE, RESET, OPEN_APP,
+
+    KIND(isPicture = true),
+    COLOUR(PictureSetting.COLOUR),
+    CONTRAST(PictureSetting.CONTRAST),
+    SHARPNESS(PictureSetting.SHARPNESS),
+    LASER(PictureSetting.LASER);
+
+    /** The rows of the same page, top to bottom. */
+    val page: List<PanelRow> get() = entries.filter { it.isPicture == isPicture }
+}
 
 /** What a remote button means to the panel. */
 internal enum class PanelButton {
@@ -373,7 +390,13 @@ internal class PanelSession {
         PanelButton.LEFT -> Outcome(listOfNotNull(change(state, forward = false)))
         PanelButton.RIGHT -> Outcome(listOfNotNull(change(state, forward = true)))
         PanelButton.OK -> confirm(state)
-        PanelButton.BACK -> Outcome(stopComparing() + PanelAction.Close, closes = true)
+        PanelButton.BACK -> if (selected.isPicture) {
+            // Back to the first page, where the viewer came from.
+            selected = PanelRow.PICTURE
+            Outcome(emptyList())
+        } else {
+            Outcome(stopComparing() + PanelAction.Close, closes = true)
+        }
     }
 
     /**
@@ -383,13 +406,13 @@ internal class PanelSession {
      */
     fun repeats(button: PanelButton): Boolean = when (button) {
         PanelButton.UP, PanelButton.DOWN -> true
-        PanelButton.LEFT, PanelButton.RIGHT -> selected == PanelRow.SIZE || selected == PanelRow.MOVE
+        PanelButton.LEFT, PanelButton.RIGHT -> selected == PanelRow.SIZE || selected == PanelRow.MOVE || selected.setting != null
         PanelButton.OK, PanelButton.BACK -> false
     }
 
     private fun moveBy(rows: Int): List<PanelAction> {
-        val all = PanelRow.entries
-        val next = all[(selected.ordinal + rows).coerceIn(0, all.lastIndex)]
+        val all = selected.page
+        val next = all[(all.indexOf(selected) + rows).coerceIn(0, all.lastIndex)]
         if (next == selected) return emptyList()
         selected = next
         // Comparing belongs to its row: moving on puts the zoom back.
@@ -410,7 +433,12 @@ internal class PanelSession {
         PanelRow.SUBTITLES -> prefsChange(state, state.prefs.copy(keepSubtitles = !state.prefs.keepSubtitles))
         PanelRow.REMEMBER ->
             PanelAction.Remember(Steps.around(RememberScope.entries, state.remember, forward))
-        PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
+        PanelRow.COLOUR, PanelRow.CONTRAST, PanelRow.SHARPNESS, PanelRow.LASER -> selected.setting?.let { setting ->
+            val now = state.picture[setting]?.now
+            val next = now?.let { (it + if (forward) 1 else -1).coerceIn(0, setting.max) }
+            if (next == null || next == now) null else PanelAction.Tune(setting, next)
+        }
+        PanelRow.PICTURE, PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
     }
 
     /** Nothing is sent when a step changed nothing (the end of a scale was reached). */
@@ -421,6 +449,10 @@ internal class PanelSession {
         PanelRow.COMPARE -> {
             comparing = !comparing
             Outcome(listOf(PanelAction.Compare(comparing)))
+        }
+        PanelRow.PICTURE -> {
+            selected = PanelRow.KIND.page.first()
+            Outcome(emptyList())
         }
         // One press does it all: the choice is made, and the app on screen starts again with it.
         PanelRow.KIND -> state.kind?.let { Outcome(listOf(PanelAction.SwitchKind(otherKind(it)), PanelAction.Close), closes = true) }

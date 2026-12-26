@@ -1,6 +1,7 @@
 package com.isa.framextv.helper
 
 import com.isa.framextv.core.PictureKind
+import com.isa.framextv.core.PictureSetting
 import com.isa.framextv.core.Spot
 import com.isa.framextv.core.VideoApps
 import com.isa.framextv.core.align.Corners
@@ -124,6 +125,12 @@ internal sealed class Command {
     /** Turn the fast picture path on by itself whenever a Dolby Vision film begins, or no longer. */
     data class PathWatch(val on: Boolean) : Command()
 
+    /** Say how the projector's picture settings stand. */
+    object Tuned : Command()
+
+    /** Set one of them for the picture mode that is on. */
+    data class Tune(val setting: PictureSetting, val value: Int) : Command()
+
     /** Say whether a Dolby Vision film is opening, as soon as that is other than [known]. */
     data class PathNews(val known: Boolean) : Command()
 
@@ -207,9 +214,18 @@ internal sealed class Command {
                 "KEY" -> key(args)
                 "ALIGN" -> align(args)
                 "KIND" -> kind(args)
+                "TUNE" -> tune(args)
                 "SH" -> shell(args)
                 else -> Invalid("unknown command")
             }
+        }
+
+        private fun tune(args: List<String>): Command {
+            if (args.isEmpty()) return Tuned
+            val setting = PictureSetting.of(args[0])
+            val value = args.getOrNull(1)?.toIntOrNull()
+            if (args.size != 2 || setting == null || value == null || value !in 0..setting.max) return Invalid("usage: TUNE [<setting> <value>]")
+            return Tune(setting, value)
         }
 
         private fun set(args: List<String>): Command {
