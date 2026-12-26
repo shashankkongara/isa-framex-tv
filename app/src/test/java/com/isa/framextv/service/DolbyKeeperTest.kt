@@ -17,38 +17,46 @@ class DolbyKeeperTest {
 
     @Test
     fun oneOrderAtATimeAndOnePerRestart() {
-        keeper.filmPlays(zoomed = false)
+        keeper.filmPlays(zoomedForMs = null)
         assertEquals(emptyList<Int>(), orders)
-        keeper.filmPlays(zoomed = true)
-        keeper.filmPlays(zoomed = true)
+        keeper.filmPlays(zoomedForMs = 5_000)
+        keeper.filmPlays(zoomedForMs = 5_000)
         assertEquals(listOf(EvenDolby.GAME), orders)
         answer!!(EvenDolby.BRIGHT)
-        keeper.filmPlays(zoomed = true)
+        keeper.filmPlays(zoomedForMs = 5_000)
         assertEquals(1, orders.size)
         boot = 4
-        keeper.filmPlays(zoomed = true)
+        keeper.filmPlays(zoomedForMs = 5_000)
         assertEquals(2, orders.size)
+    }
+
+    @Test
+    fun aZoomThatStillMovesIsLeftAlone() {
+        keeper.filmPlays(zoomedForMs = DolbyKeeper.STILL_MS - 1)
+        assertEquals(emptyList<Int>(), orders)
+        keeper.filmPlays(zoomedForMs = DolbyKeeper.STILL_MS)
+        assertEquals(listOf(EvenDolby.GAME), orders)
     }
 
     @Test
     fun aRefusalIsNotRememberedAndNotRepeatedForEver() {
         repeat(9) {
-            keeper.filmPlays(zoomed = true)
+            keeper.filmPlays(zoomedForMs = 5_000)
             answer!!(null)
         }
         assertEquals(DolbyKeeper.MAX_FAILURES, orders.size)
         assertEquals(EvenDolby.Memory(), memory)
         keeper.tryAgain()
-        keeper.filmPlays(zoomed = true)
+        keeper.filmPlays(zoomedForMs = 5_000)
         assertEquals(DolbyKeeper.MAX_FAILURES + 1, orders.size)
     }
 
     @Test
     fun switchedOffPutsTheOldModeBack() {
-        keeper.filmPlays(zoomed = true)
+        keeper.filmPlays(zoomedForMs = 5_000)
         answer!!(EvenDolby.DARK)
         on = false
-        keeper.filmPlays(zoomed = false)
+        keeper.filmPlays(zoomedForMs = null)
         assertEquals(listOf(EvenDolby.GAME, EvenDolby.DARK), orders)
         answer!!(EvenDolby.GAME)
         assertEquals(EvenDolby.Memory(), memory)
@@ -57,7 +65,7 @@ class DolbyKeeperTest {
     @Test
     fun withoutACountOfRestartsNothingIsTouched() {
         boot = null
-        keeper.filmPlays(zoomed = true)
+        keeper.filmPlays(zoomedForMs = 5_000)
         assertEquals(emptyList<Int>(), orders)
     }
 }

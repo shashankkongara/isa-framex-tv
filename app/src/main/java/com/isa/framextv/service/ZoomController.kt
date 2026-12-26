@@ -1078,7 +1078,8 @@ class ZoomController(
             picture != null -> {
                 quality.saw(SystemClock.uptimeMillis(), picture)
                 if (settings.enabled && picture.hdr == Hdr.DOLBY_VISION) {
-                    dolby.filmPlays(zoomed = lastLook == Look.ZOOMED && !engines.wanted.isIdentity)
+                    val since = SystemClock.uptimeMillis() - zoomChangedAt
+                    dolby.filmPlays(zoomedForMs = since.takeUnless { engines.wanted.isIdentity })
                 }
             }
         }

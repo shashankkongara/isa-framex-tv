@@ -553,8 +553,11 @@ Found and measured on 25 December 2026, with one film in Netflix and one in Disn
 - What the app does: once after each restart, when the first Dolby Vision film has been enlarged, the helper sets Game and full light
   (`DOLBY 4`). A mode picked by hand after that stays. "No shade in Dolby Vision films" in the zoom settings switches it off
   and puts the old mode back. Rule: `core/EvenDolby.kt`; calls: `helper/DolbyMode.kt`; when: `service/DolbyKeeper.kt`.
-  Tested without a projector only (unit tests; the emulators have no such service).
-- **Game does not survive a restart** (measured once): after it the mode was Bright again, and the mode for ordinary films had changed too.
+  Tested on the projector with one Dolby Vision title in Disney+: after a restart in Bright it turned to Game about 10 s after the start
+  of the film and no shade was measured; a mode picked by hand stayed; switched off, Bright came back.
+- Do not ask `Look.ZOOMED` whether a film is enlarged by the video chip: the screen looks CLEAN then. The first version did and never acted.
+- **Game may be lost in a restart:** in one restart it was (Bright came back, and the mode for ordinary films had changed too), in the next one it was not.
+  The first came after the crash of the maker's service (trap 14), which may be the reason (guess).
 - Game starts with the laser at 7 of 10, Bright at 10. Calls 10 and 11 set and read it for the mode in use (measured).
 - Screen size: calls 512 and 513. Screen type: 515 and 516 (2 "Hisense Daylight screen", gain 1.2; 0 "Cinema screen", gain 0.5; needs a restart).
   Both go into the brightness calculation for Dolby Vision (log). The menu's size list is 80 to 130, so 2 is 100 and 4 is 120.

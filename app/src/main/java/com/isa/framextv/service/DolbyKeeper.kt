@@ -19,8 +19,13 @@ internal class DolbyKeeper(
     private var waiting = false
     private var failures = 0
 
-    /** A Dolby Vision film plays now. [zoomed]: it is enlarged and stands still. */
-    fun filmPlays(zoomed: Boolean) {
+    /**
+     * A Dolby Vision film plays now. [zoomedForMs]: how long ago its zoom last changed, or null
+     * when it is not enlarged. Not told by a look at the screen: the video chip enlarges only the
+     * film, and then the screen looks as if there were no zoom.
+     */
+    fun filmPlays(zoomedForMs: Long?) {
+        val zoomed = zoomedForMs != null && zoomedForMs >= STILL_MS
         if (waiting || failures >= MAX_FAILURES) return
         // Without a count of the restarts it would be set again and again, over the viewer's own choice.
         val boot = boot() ?: return
@@ -51,5 +56,8 @@ internal class DolbyKeeper(
 
     companion object {
         const val MAX_FAILURES = 3
+
+        /** Longer than the slowest glide, so that the two do not meet. */
+        const val STILL_MS = 2_000L
     }
 }
