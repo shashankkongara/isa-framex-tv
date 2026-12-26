@@ -186,6 +186,8 @@ its spelling.
 | 2, 3 | `setAspectRatio`, `getAspectRatio` | one number / none | none / ret, value | not tried: the log says that the maker locks the aspect ratio in network apps |
 | 4, 5 | `setOverscanEnable`, `getOverscanEnable` | one number / none | none / ret, value | not tried |
 | 257, 258, 262, 263, 265, 267 | `getSignalDRType`, `getSignalRatio`, `getSignalCodecType`, `getSignalColorSpace`, `getSignalIsUHD`, `getSignalFrameDelay` | none | ret, value (258: two values) | not tried |
+| 415 | `setItemValue` | item, value | one number | **used**, only item 2: the fast picture path |
+| 465 | `isGame` | none | ret, 0 or 1 | **used**: whether that path is on |
 | 409 | `getItemData` | number of an item | ret, list | not tried. Read: item 32 gives the darkest and brightest value of the whole screen, item 29 a map of the backlight zones |
 | 428, 494 | `ItemInOut`, `getItemTable` | several | several | not tried. Read: nothing that measures a picture |
 
@@ -536,34 +538,30 @@ By hand on the emulator, where no projector moves:
 
 ## Dolby Vision: a shade where the bars were
 
-Found and measured on 25 December 2026, with one film in Netflix and one in Disney+ (Hulu).
+Found and solved on 25 December 2026, measured with the light meter on frozen frames of Dolby Vision films in Disney+ and Netflix.
 
-- **What is seen:** a zoomed Dolby Vision film has a darker strip along the top and the bottom, with a sharp edge.
-- **Measured** with the light meter on a frozen frame: the strips read 20 to 35 % lower than the same points without the shade.
-  They lie where the black bars were *on the screen* (9.7 % in one film, 5.5 % in the other), not where that part
-  of the film is now. No Android layer lies there.
-- **Cause (guess, but it fits):** a Dolby Vision film carries the place of its picture area ("Level 5"). The chip treats
-  everything outside it as bars, and does so after the zoom. The maker's libraries name a switch for it (`l5off`,
-  read), but the shell may not read the Dolby files.
-- **What helps (measured):** the picture mode **Dolby Vision Game**. The strips are gone and the points inside stay the same
-  within a few percent. It held after the Netflix film was opened anew. Dolby Vision Dark and Custom show the shade like Bright.
-- **Price (log):** Game switches off motion smoothing, noise reduction, gradient smoothing, Dark Detail and Precision Detail.
-- Calls of `IHisVideoApi`: 36 `setPictureMode`, 37 `getPictureMode`. In Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game. The mode is
-  kept per kind of signal, so ordinary films keep theirs.
-- What the app does: while a Dolby Vision film is enlarged, Game stays on, whatever mode a viewer or a restart has set (`DOLBY 4`). Game gets
-  the laser light of the mode it replaces. An order is only given when the film has played for 5 s, no button was pressed for 5 s and
-  the zoom has stood still for 2 s, at most one in 10 s and five in 10 minutes. "No shade in Dolby Vision films" in the zoom settings
-  switches it off, and the old mode comes back. Rule: `core/EvenDolby.kt`; calls: `helper/DolbyMode.kt`; when: `service/DolbyKeeper.kt`.
-  **This form is not tried on the projector yet.** An earlier one was, which set Game once after each restart: after a restart in Bright it
-  turned to Game about 10 s after the start of the film and no shade was measured.
-- What cannot be ruled out: a viewer who pauses in the 0.7 s of the change, or from a phone, may see the flicker until the film plays again.
-- Do not ask `Look.ZOOMED` whether a film is enlarged by the video chip: the screen looks CLEAN then. The first version did and never acted.
-- **Game may be lost in a restart:** in one restart it was (Bright came back, and the mode for ordinary films had changed too), in the next one it was not.
-  The first came after the crash of the maker's service (trap 14), which may be the reason (guess).
-- Game starts with the laser at 7 of 10, Bright at 10. Calls 10 and 11 set and read it for the mode in use (measured).
-- Screen size: calls 512 and 513. Screen type: 515 and 516 (2 "Hisense Daylight screen", gain 1.2; 0 "Cinema screen", gain 0.5; needs a restart).
-  Both go into the brightness calculation for Dolby Vision (log). The menu's size list is 80 to 130, so 2 is 100 and 4 is 120.
-- Not tried: HDR10 and HDR10+ films, Dolby Vision switched off.
+- **What is seen:** an enlarged Dolby Vision film has a darker strip along the top and the bottom, with a sharp edge. The strips read 7 to 35 %
+  too low and lie where the black bars were *on the screen*. Not every title has it clearly.
+- **Cause (partly a guess):** a Dolby Vision film carries the place of its picture area ("Level 5"). On its usual path the chip crops
+  first and then treats everything outside that area as bars. No Android layer lies there.
+- **What removes it (measured):** the fast picture path (`PQ::setMode ... bIsLowLatency:1`, `MODE_NONMEMC` in the log). The picture mode Game
+  brings it, but **call 415 `setItemValue(2, 1)` switches it alone**: Bright, Dark and Custom stay as they are, the strips are gone, and
+  points inside changed by 5 % at most. `setItemValue(2, 0)` goes back. Write no other item.
+- **Call 465 `isGame`** says whether the path is on. A new stream and every change of the picture mode end it. Nothing is stored.
+- **Price (log):** motion smoothing and noise reduction rest while it is on. A film in Disney+ had no pause over 75 ms in 30 s.
+- **Never change path or mode while a film is paused, or just before a pause:** the frozen picture then jumps between two pictures, seen as
+  heavy flicker (one point between 195 and 382). Playing on for a few seconds ends it. Pausing later, with the path on, was steady.
+- What the app does: `PATH FAST` while a Dolby Vision film is enlarged, only when the film has played and the remote has rested for 5 s and the zoom
+  has stood still for 2 s; at most one order in 10 s and ten in 10 minutes. Off with "No shade in Dolby Vision films" in the zoom settings.
+  When: `service/DolbyKeeper.kt`; calls: `helper/FastPath.kt`. On the projector it came on by itself in both apps and came back
+  4 to 7 s after a change of the mode by hand.
+- **Second way, not used:** Android can hide Dolby Vision from the apps (`DisplayManagerGlobal.setUserDisabledHdrTypes`, kind 1). Then Disney+
+  sent 4K HDR10+ and Netflix 4K HDR10, and no shade was seen.
+- Tried without success: motion smoothing off (53), `setAutoLowLatencyMode`, the look alone through IPq 92 (sent in the wrong form). Read, and ruled out:
+  cropping in the output stage with `IDispLink.setWinToRender`; the crop it prints never reaches the chip.
+- Do not ask `Look.ZOOMED` whether a film is enlarged by the video chip: the screen looks CLEAN then.
+- Calls 10 and 11 set and read the laser's light, 36 and 37 the picture mode (Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game), 512 and 513 the
+  screen size (2 is 100, 4 is 120), 515 and 516 the screen type (2 Daylight, 0 Cinema; needs a restart). The app uses only 465 and 37, to read.
 
 ## Open questions
 

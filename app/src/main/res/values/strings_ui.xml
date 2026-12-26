@@ -141,7 +141,7 @@
     <string name="ui_zoom_paused">Take the zoom off while paused</string>
     <string name="ui_zoom_paused_summary">Shows the whole picture while a film is paused.</string>
     <string name="ui_zoom_dolby">No shade in Dolby Vision films</string>
-    <string name="ui_zoom_dolby_summary">Uses the projector\'s mode Dolby Vision Game while such a film is enlarged, with the brightness of the mode you chose. Off brings your mode back.</string>
+    <string name="ui_zoom_dolby_summary">Removes the darker strips at the top and bottom of enlarged Dolby Vision films. Your picture mode stays. Motion smoothing rests meanwhile.</string>
     <string name="ui_zoom_note">Show a note when the zoom changes</string>
     <string name="ui_zoom_note_summary">A short line at the edge of the picture that goes away by itself. Where the bars cannot be found, it says how to open the panel.</string>
     <string name="ui_zoom_new_heading">For films without a choice of their own</string>

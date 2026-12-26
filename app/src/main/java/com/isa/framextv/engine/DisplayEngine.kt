@@ -77,12 +77,8 @@ internal object HelperCommands {
     fun brightness(reply: String?, count: Int): List<Int>? =
         HelperWire.details(reply)?.split(' ')?.map { it.toIntOrNull() ?: return null }?.takeIf { it.size == count }
 
-    /** Turns the projector's picture mode for Dolby Vision to [mode]. */
-    fun dolby(mode: Int): String = "DOLBY $mode"
-
-    /** The mode that was on before a DOLBY command, or null when it was not carried out. */
-    fun dolbyBefore(reply: String?): Int? =
-        HelperWire.details(reply)?.takeIf { it.startsWith("before=") }?.removePrefix("before=")?.toIntOrNull()
+    /** Turns the projector's fast picture path on, or back to the usual one. */
+    fun fastPath(on: Boolean): String = if (on) "PATH FAST" else "PATH USUAL"
 
     /** What the helper says about the film in the video chip. */
     data class Film(
@@ -104,7 +100,7 @@ internal object HelperCommands {
     private fun picture(facts: Map<String, String>): FilmPicture? {
         val size = facts["size"]?.split('x')?.map { it.toIntOrNull() ?: return null } ?: return null
         if (size.size != 2 || size.any { it <= 0 }) return null
-        return FilmPicture(size[0], size[1], facts["fps"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0, Hdr.of(facts["hdr"]), facts["mode"]?.toIntOrNull())
+        return FilmPicture(size[0], size[1], facts["fps"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0, Hdr.of(facts["hdr"]), when (facts["fast"]) { "1" -> true; "0" -> false; else -> null })
     }
 }
 

@@ -3,7 +3,6 @@ package com.isa.framextv.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.KeyEvent
-import com.isa.framextv.core.EvenDolby
 import com.isa.framextv.core.Shape
 import com.isa.framextv.core.ZoomPrefs
 
@@ -83,15 +82,10 @@ class Settings private constructor(context: Context) {
         get() = prefs.getBoolean(KEY_UNZOOM_PAUSED, true)
         set(value) = prefs.edit().putBoolean(KEY_UNZOOM_PAUSED, value).apply()
 
-    /** Set the projector's picture mode for Dolby Vision so that no shade stays where the bars were. See EvenDolby. */
+    /** Use the projector's fast picture path for enlarged Dolby Vision films, so that no shade stays where the bars were. */
     var evenDolby: Boolean
         get() = prefs.getBoolean(KEY_EVEN_DOLBY, true)
         set(value) = prefs.edit().putBoolean(KEY_EVEN_DOLBY, value).apply()
-
-    /** The projector's mode for Dolby Vision that [evenDolby] has replaced, or null when there is nothing to put back. */
-    var dolbyBefore: Int?
-        get() = text("dolbyBefore")?.toIntOrNull()?.takeIf { it in EvenDolby.OTHERS }
-        set(value) = setText("dolbyBefore", value?.toString())
 
     /** Show a short note on screen when the zoom changes. */
     var showPill: Boolean

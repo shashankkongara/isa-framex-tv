@@ -1,6 +1,5 @@
 package com.isa.framextv.helper
 
-import com.isa.framextv.core.EvenDolby
 import com.isa.framextv.core.Spot
 import com.isa.framextv.core.align.Corners
 import com.isa.framextv.core.align.Pt
@@ -114,8 +113,8 @@ internal sealed class Command {
     /** Say how bright these points of the projected picture are. */
     data class Spots(val spots: List<Spot>) : Command()
 
-    /** Turn the projector's picture mode for Dolby Vision to [mode]. */
-    data class Dolby(val mode: Int) : Command()
+    /** Turn the projector's fast picture path on or off. */
+    data class Path(val fast: Boolean) : Command()
 
     /** Take the zoom off and stop. */
     data object Quit : Command()
@@ -174,7 +173,11 @@ internal sealed class Command {
                 "INFO" -> if (args.isEmpty()) Info else Invalid("usage: INFO")
                 "FILM" -> if (args.isEmpty()) Film else Invalid("usage: FILM")
                 "SPOTS" -> spots(args)
-                "DOLBY" -> dolby(args)
+                "PATH" -> when (args) {
+                    listOf("FAST") -> Path(true)
+                    listOf("USUAL") -> Path(false)
+                    else -> Invalid("usage: PATH <FAST|USUAL>")
+                }
                 "QUIT" -> if (args.isEmpty()) Quit else Invalid("usage: QUIT")
                 "SET" -> set(args)
                 "RESET" -> reset(args)
@@ -206,12 +209,6 @@ internal sealed class Command {
         private fun spot(text: String): Spot? {
             val (x, y) = text.split(',').takeIf { it.size == 2 } ?: return null
             return Spot(tenThousandth(x) ?: return null, tenThousandth(y) ?: return null)
-        }
-
-        private fun dolby(args: List<String>): Command {
-            val mode = args.singleOrNull()?.takeIf { WHOLE.matches(it) }?.toIntOrNull()
-            if (mode != EvenDolby.GAME && mode !in EvenDolby.OTHERS) return Invalid("usage: DOLBY <0|1|2|4>")
-            return Dolby(mode!!)
         }
 
         private fun tenThousandth(text: String): Int? =

@@ -513,7 +513,7 @@ internal object HisenseChip : VideoChip {
      */
     fun read(code: Int, results: Int): IntArray? = service?.let { hidl.call(it, code, intArrayOf(), results) }
 
-    /** Makes call [code] with [arguments]. For [DolbyMode]; throws when it cannot be made. */
+    /** Makes call [code] with [arguments]. For [FastPath]; throws when it cannot be made. */
     fun ask(code: Int, arguments: IntArray, results: Int): IntArray = call(code, arguments, results)
 
     private fun call(code: Int, arguments: IntArray, results: Int): IntArray {

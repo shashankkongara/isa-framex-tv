@@ -1,35 +1,31 @@
 package com.isa.framextv.service
 
-import com.isa.framextv.core.EvenDolby
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DolbyKeeperTest {
     private var on = true
-    private var before: Int? = null
-    private val orders = ArrayList<Int>()
-    private var answer: ((Int?) -> Unit)? = null
-    private val keeper = DolbyKeeper({ on }, { before }, { before = it }) { mode, onDone ->
-        orders += mode
+    private val orders = ArrayList<Boolean>()
+    private var answer: ((Boolean) -> Unit)? = null
+    private val keeper = DolbyKeeper({ on }) { fast, onDone ->
+        orders += fast
         answer = onDone
     }
 
     /** A film that has been playing enlarged and untouched for a while. */
-    private fun at(nowMs: Long, mode: Int? = EvenDolby.BRIGHT) =
-        DolbyKeeper.Moment(nowMs, mode, zoomedForMs = 60_000, playingForMs = 60_000, untouchedForMs = null)
+    private fun at(nowMs: Long, fast: Boolean? = false) =
+        DolbyKeeper.Moment(nowMs, fast, zoomedForMs = 60_000, playingForMs = 60_000, untouchedForMs = null)
 
     @Test
-    fun anyModeIsReplacedAlsoOnePickedLater() {
+    fun thePathIsTurnedOnAndPutBackWhenItIsLost() {
         keeper.filmPlays(at(0))
         keeper.filmPlays(at(2_500))
-        assertEquals("one order at a time", listOf(EvenDolby.GAME), orders)
-        answer!!(EvenDolby.BRIGHT)
-        keeper.filmPlays(at(20_000, EvenDolby.GAME))
+        assertEquals("one order at a time", listOf(true), orders)
+        answer!!(true)
+        keeper.filmPlays(at(20_000, fast = true))
         assertEquals(1, orders.size)
-        keeper.filmPlays(at(40_000, EvenDolby.DARK))
-        answer!!(EvenDolby.DARK)
-        assertEquals(listOf(EvenDolby.GAME, EvenDolby.GAME), orders)
-        assertEquals(EvenDolby.DARK, before)
+        keeper.filmPlays(at(40_000))
+        assertEquals("a new stream, or another picture mode", listOf(true, true), orders)
     }
 
     @Test
@@ -39,29 +35,33 @@ class DolbyKeeperTest {
         keeper.filmPlays(at(0).copy(untouchedForMs = quiet - 1))
         keeper.filmPlays(at(0).copy(zoomedForMs = DolbyKeeper.STILL_MS - 1))
         keeper.filmPlays(at(0).copy(zoomedForMs = null))
-        assertEquals(emptyList<Int>(), orders)
+        keeper.filmPlays(at(0, fast = null))
+        assertEquals(emptyList<Boolean>(), orders)
         keeper.filmPlays(at(0).copy(playingForMs = quiet, untouchedForMs = quiet, zoomedForMs = DolbyKeeper.STILL_MS))
-        assertEquals(listOf(EvenDolby.GAME), orders)
+        assertEquals(listOf(true), orders)
     }
 
     @Test
-    fun goingBackKeepsTheSameRulesButNeedsNoZoom() {
+    fun switchedOffThePathGoesOnlyWhenItWasTurnedOnFromHere() {
         on = false
-        before = EvenDolby.DARK
-        keeper.filmPlays(at(0, EvenDolby.GAME).copy(untouchedForMs = 100, zoomedForMs = null))
-        assertEquals(emptyList<Int>(), orders)
-        keeper.filmPlays(at(0, EvenDolby.GAME).copy(zoomedForMs = null))
-        assertEquals(listOf(EvenDolby.DARK), orders)
-        answer!!(EvenDolby.GAME)
-        assertEquals(null, before)
+        keeper.filmPlays(at(0, fast = true))
+        assertEquals("the viewer's own mode Game", emptyList<Boolean>(), orders)
+        on = true
+        keeper.filmPlays(at(20_000))
+        answer!!(true)
+        on = false
+        keeper.filmPlays(at(40_000, fast = true).copy(zoomedForMs = null))
+        answer!!(true)
+        keeper.filmPlays(at(60_000, fast = true))
+        assertEquals(listOf(true, false), orders)
     }
 
     @Test
-    fun aProjectorThatKeepsGoingBackIsLeftAlone() {
+    fun aProjectorThatKeepsLeavingThePathIsLeftAlone() {
         var now = 0L
-        repeat(30) {
+        repeat(40) {
             keeper.filmPlays(at(now))
-            answer!!(EvenDolby.BRIGHT)
+            answer!!(true)
             now += DolbyKeeper.GAP_MS
         }
         assertEquals(DolbyKeeper.MAX_TURNS, orders.size)
@@ -73,19 +73,18 @@ class DolbyKeeperTest {
     @Test
     fun twoOrdersAreNeverCloseTogether() {
         keeper.filmPlays(at(0))
-        answer!!(EvenDolby.BRIGHT)
+        answer!!(true)
         keeper.filmPlays(at(DolbyKeeper.GAP_MS - 1))
         assertEquals(1, orders.size)
     }
 
     @Test
-    fun aRefusalIsNotRememberedAndNotRepeatedForEver() {
+    fun aRefusalIsNotRepeatedForEver() {
         repeat(9) {
             keeper.filmPlays(at(it * 200_000L))
-            answer!!(null)
+            answer!!(false)
         }
         assertEquals(DolbyKeeper.MAX_FAILURES, orders.size)
-        assertEquals(null, before)
         keeper.tryAgain()
         keeper.filmPlays(at(9 * 200_000L))
         assertEquals(DolbyKeeper.MAX_FAILURES + 1, orders.size)

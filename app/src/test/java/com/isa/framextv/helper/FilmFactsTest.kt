@@ -40,16 +40,16 @@ class FilmFactsTest {
     }
 
     @Test
-    fun theModeIsOnlyReadForDolbyVision() {
+    fun thePathIsOnlyAskedForWithDolbyVision() {
         format(0, 3840, 2160, 24, 1)
-        answers[DolbyMode.READ_MODE] = intArrayOf(0, 4)
+        answers[FastPath.IS_FAST] = intArrayOf(0, 1)
         kinds(1, 1, 1, 0)
-        assertEquals(4, reader.picture()!!.dolbyMode)
+        assertEquals(true, reader.picture()!!.fastPath)
         kinds(0, 0, 1, 0)
-        assertNull(reader.picture()!!.dolbyMode)
+        assertNull(reader.picture()!!.fastPath)
         kinds(1, 1, 1, 0)
-        answers[DolbyMode.READ_MODE] = intArrayOf(-1, 4)
-        assertNull(reader.picture()!!.dolbyMode)
+        answers[FastPath.IS_FAST] = intArrayOf(-1, 1)
+        assertNull(reader.picture()!!.fastPath)
     }
 
     @Test
@@ -115,7 +115,7 @@ class FilmFactsTest {
     fun whatTheHelperWritesTheAppReads() {
         for (picture in listOf(
             FilmPicture(3840, 2160, 24, Hdr.DOLBY_VISION),
-            FilmPicture(3840, 2160, 24, Hdr.DOLBY_VISION, dolbyMode = 2),
+            FilmPicture(3840, 2160, 24, Hdr.DOLBY_VISION, fastPath = true),
             FilmPicture(1920, 800, 0, Hdr.HDR10_PLUS),
             FilmPicture(1280, 720, 60, Hdr.UNKNOWN),
         )) {

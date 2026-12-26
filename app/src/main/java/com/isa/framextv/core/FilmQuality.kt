@@ -28,8 +28,8 @@ data class FilmPicture(
     val height: Int,
     val fps: Int = 0,
     val hdr: Hdr = Hdr.UNKNOWN,
-    /** The projector's picture mode while a Dolby Vision film runs, see [EvenDolby]. Null for other films, or when not known. */
-    val dolbyMode: Int? = null,
+    /** For a Dolby Vision film: whether it takes the projector's fast picture path. Null for other films, or when not known. */
+    val fastPath: Boolean? = null,
 ) {
 
     val size: Size

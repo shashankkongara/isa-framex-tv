@@ -43,6 +43,7 @@ import com.isa.framextv.engine.EngineManager
 import com.isa.framextv.engine.HelperClient
 import com.isa.framextv.engine.HelperCommands
 import com.isa.framextv.engine.HelperHoldOff
+import com.isa.framextv.engine.HelperWire
 import com.isa.framextv.hud.PanelAction
 import com.isa.framextv.hud.PanelHost
 import com.isa.framextv.hud.PanelState
@@ -143,12 +144,10 @@ class ZoomController(
     /** Sees to it that no shade stays where the bars of a Dolby Vision film were. */
     private val dolby = DolbyKeeper(
         isOn = { settings.evenDolby },
-        load = { settings.dolbyBefore },
-        save = { settings.dolbyBefore = it },
-        turn = { mode, onDone ->
-            helper.request(HelperCommands.dolby(mode)) { reply ->
-                Log.i(TAG, "picture mode for Dolby Vision: asked for $mode, answer $reply")
-                safely("dolby") { onDone(HelperCommands.dolbyBefore(reply)) }
+        turn = { fast, onDone ->
+            helper.request(HelperCommands.fastPath(fast)) { reply ->
+                Log.i(TAG, "fast picture path: asked for $fast, answer $reply")
+                safely("dolby") { onDone(HelperWire.isOk(reply)) }
             }
         },
     )
@@ -1073,12 +1072,12 @@ class ZoomController(
             !film.runs -> quality.gone()
             picture != null -> {
                 val now = SystemClock.uptimeMillis()
-                quality.saw(now, picture.copy(dolbyMode = null))
+                quality.saw(now, picture.copy(fastPath = null))
                 if (settings.enabled && picture.hdr == Hdr.DOLBY_VISION) {
                     dolby.filmPlays(
                         DolbyKeeper.Moment(
                             nowMs = now,
-                            mode = picture.dolbyMode,
+                            fast = picture.fastPath,
                             zoomedForMs = (now - zoomChangedAt).takeUnless { engines.wanted.isIdentity },
                             playingForMs = now - watch.playingSinceMs,
                             untouchedForMs = if (lastKeyMs > 0) now - lastKeyMs else null,
