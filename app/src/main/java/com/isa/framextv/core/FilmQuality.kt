@@ -23,7 +23,14 @@ enum class Hdr(val key: String) {
 }
 
 /** The film as it reaches the video chip. [fps] is frames per second, 0 when not known. */
-data class FilmPicture(val width: Int, val height: Int, val fps: Int = 0, val hdr: Hdr = Hdr.UNKNOWN) {
+data class FilmPicture(
+    val width: Int,
+    val height: Int,
+    val fps: Int = 0,
+    val hdr: Hdr = Hdr.UNKNOWN,
+    /** The projector's picture mode while a Dolby Vision film runs, see [EvenDolby]. Null for other films, or when not known. */
+    val dolbyMode: Int? = null,
+) {
 
     val size: Size
         get() = Size.entries.first { width >= it.width || height >= it.height }

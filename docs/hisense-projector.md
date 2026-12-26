@@ -550,18 +550,13 @@ Found and measured on 25 December 2026, with one film in Netflix and one in Disn
 - **Price (log):** Game switches off motion smoothing, noise reduction, gradient smoothing, Dark Detail and Precision Detail.
 - Calls of `IHisVideoApi`: 36 `setPictureMode`, 37 `getPictureMode`. In Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game. The mode is
   kept per kind of signal, so ordinary films keep theirs.
-- What the app does: once after each restart, when the first Dolby Vision film has been enlarged, the helper sets Game and full light
-  (`DOLBY 4`). A mode picked by hand after that stays. "No shade in Dolby Vision films" in the zoom settings switches it off
-  and puts the old mode back. Rule: `core/EvenDolby.kt`; calls: `helper/DolbyMode.kt`; when: `service/DolbyKeeper.kt`.
-  Tested on the projector with one Dolby Vision title in Disney+: after a restart in Bright it turned to Game about 10 s after the start
-  of the film and no shade was measured; a mode picked by hand stayed; switched off, Bright came back.
-- **What removes the shade is the fast picture path** ("low latency", `PQ::setMode ... bIsLowLatency:1` in the log), which comes with Game. When a
-  film is opened in Game that step can fail at first (`driver update game mode failed`); it was made 10 to 13 s later by itself (twice of two).
-  Until then the shade is there although the mode reads 4.
-- **Never switch modes while a film is paused, and not just before a pause:** the frozen picture then jumps between two pictures, seen as heavy flicker
-  (measured: one point between 195 and 382). Playing again for a few seconds, or opening the film anew, ends it. Switching during play was clean.
-- Tried without success in Bright, on identical frozen frames: motion smoothing off (call 53), Android's `setAutoLowLatencyMode`. The look sent
-  straight to the picture service (IPq 92) was refused with 3. IPq 76 (`setMode`) could set the fast path itself: not tried, it runs in the same process as the composer.
+- What the app does: while a Dolby Vision film is enlarged, Game stays on, whatever mode a viewer or a restart has set (`DOLBY 4`). Game gets
+  the laser light of the mode it replaces. An order is only given when the film has played for 5 s, no button was pressed for 5 s and
+  the zoom has stood still for 2 s, at most one in 10 s and five in 10 minutes. "No shade in Dolby Vision films" in the zoom settings
+  switches it off, and the old mode comes back. Rule: `core/EvenDolby.kt`; calls: `helper/DolbyMode.kt`; when: `service/DolbyKeeper.kt`.
+  **This form is not tried on the projector yet.** An earlier one was, which set Game once after each restart: after a restart in Bright it
+  turned to Game about 10 s after the start of the film and no shade was measured.
+- What cannot be ruled out: a viewer who pauses in the 0.7 s of the change, or from a phone, may see the flicker until the film plays again.
 - Do not ask `Look.ZOOMED` whether a film is enlarged by the video chip: the screen looks CLEAN then. The first version did and never acted.
 - **Game may be lost in a restart:** in one restart it was (Bright came back, and the mode for ordinary films had changed too), in the next one it was not.
   The first came after the crash of the maker's service (trap 14), which may be the reason (guess).

@@ -218,7 +218,7 @@ The contract is in `helper/Protocol.kt`; the parser is `Command.parse` in `helpe
 | `SET <crop\|oversize\|video> <sx> <sy> <cx> <cy> [ms]` | `OK` | Zoom: scale on each axis (1 to 4), the point that goes to the middle (0 to 1), and how long the glide takes (at most 2,000 ms). A glide goes on after the answer |
 | `RESET [ms]` | `OK` | No zoom |
 | `PING` | `OK` | "The zoom is still wanted." Also puts a zoom back that the system dropped |
-| `FILM` | `OK film=0\|1 lost=<n>`, with a film also `size=WxH fps=<n> hdr=<kind>` | Does a film run through the video chip? How often did its zoom have to be put back? What kind of picture is it? `hdr` is `sdr`, `hdr`, `hdr10plus` or `dolby`. Unknown facts are left out |
+| `FILM` | `OK film=0\|1 lost=<n>`, with a film also `size=WxH fps=<n> hdr=<kind>`, and for Dolby Vision `mode=<n>` | Does a film run through the video chip? How often did its zoom have to be put back? What kind of picture is it? `hdr` is `sdr`, `hdr`, `hdr10plus` or `dolby`. Unknown facts are left out |
 | `DOLBY <mode>` | `OK before=<mode>` | Turns the projector's picture mode for Dolby Vision, only while such a film runs. See [hisense-projector.md](hisense-projector.md#dolby-vision-a-shade-where-the-bars-were) |
 | `SPOTS x,y x,y ...` | `OK b b ...` | Brightness (0 to 255) of up to 40 points. `x` and `y` are ten-thousandths of the screen |
 | `KEY <code>` | `OK` | Press a remote button for the app in front |

@@ -45,16 +45,16 @@ internal class DolbyMode(
     private fun change(mode: Int): Int {
         check(isDolby()) { "no Dolby Vision film" }
         val before = read(READ_MODE)
-        if (mode != EvenDolby.GAME && before != EvenDolby.GAME) return before
-        if (before != mode) {
-            ask(SET_MODE, intArrayOf(mode), 1)
-            check(read(READ_MODE) == mode) { "the picture mode was not taken" }
-        }
-        // The maker lets Game run with less light than the other modes.
-        if (mode == EvenDolby.GAME && read(READ_LIGHT) != FULL_LIGHT) {
+        // Game that is on already is the viewer's own, or set before: its light is left as it is.
+        if (before == mode || (mode != EvenDolby.GAME && before != EvenDolby.GAME)) return before
+        // Each mode has its own light, and the maker lets Game run with less than the others.
+        val light = read(READ_LIGHT)
+        ask(SET_MODE, intArrayOf(mode), 1)
+        check(read(READ_MODE) == mode) { "the picture mode was not taken" }
+        if (mode == EvenDolby.GAME && light in LIGHTS && read(READ_LIGHT) != light) {
             check(isDolby()) { "the film has changed" }
-            ask(SET_LIGHT, intArrayOf(FULL_LIGHT), 1)
-            check(read(READ_LIGHT) == FULL_LIGHT) { "the light was not taken" }
+            ask(SET_LIGHT, intArrayOf(light), 1)
+            check(read(READ_LIGHT) == light) { "the light was not taken" }
         }
         return before
     }
@@ -75,7 +75,7 @@ internal class DolbyMode(
         /** setBacklightPercent, getBacklightPercent: the light of the laser, 0 to 10 here. */
         const val SET_LIGHT = 10
         const val READ_LIGHT = 11
-        const val FULL_LIGHT = 10
+        private val LIGHTS = 1..10
 
         /** A change of the mode took 0.7 s on the projector. */
         const val LIMIT_MS = 6_000L

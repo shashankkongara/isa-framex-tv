@@ -88,13 +88,10 @@ class Settings private constructor(context: Context) {
         get() = prefs.getBoolean(KEY_EVEN_DOLBY, true)
         set(value) = prefs.edit().putBoolean(KEY_EVEN_DOLBY, value).apply()
 
-    /** What [EvenDolby] has to know from one film to the next. */
-    var evenDolbyMemory: EvenDolby.Memory
-        get() = EvenDolby.Memory(text("dolbyBoot")?.toIntOrNull(), text("dolbyBefore")?.toIntOrNull()?.takeIf { it in EvenDolby.OTHERS })
-        set(value) {
-            setText("dolbyBoot", value.doneInBoot?.toString())
-            setText("dolbyBefore", value.before?.toString())
-        }
+    /** The projector's mode for Dolby Vision that [evenDolby] has replaced, or null when there is nothing to put back. */
+    var dolbyBefore: Int?
+        get() = text("dolbyBefore")?.toIntOrNull()?.takeIf { it in EvenDolby.OTHERS }
+        set(value) = setText("dolbyBefore", value?.toString())
 
     /** Show a short note on screen when the zoom changes. */
     var showPill: Boolean

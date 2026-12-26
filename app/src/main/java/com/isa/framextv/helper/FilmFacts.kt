@@ -29,7 +29,12 @@ internal class SignalReader(private val ask: (call: Int, results: Int) -> IntArr
         val format = ask(VIDEO_FORMAT, 5) ?: return null
         // How it went, width, height, frames per second, and a number of unknown meaning.
         if (format[0] != 0 || format[1] !in SIZES || format[2] !in SIZES) return null
-        return FilmPicture(format[1], format[2], format[3].takeIf { it in FRAME_RATES } ?: 0, hdr())
+        val hdr = hdr()
+        val mode = if (hdr == Hdr.DOLBY_VISION) runCatching { ask(DolbyMode.READ_MODE, 2) }.getOrNull() else null
+        return FilmPicture(
+            format[1], format[2], format[3].takeIf { it in FRAME_RATES } ?: 0, hdr,
+            mode?.takeIf { it[0] == 0 }?.get(1),
+        )
     }
 
     private fun hdr(): Hdr {
@@ -117,6 +122,7 @@ internal object FilmFacts {
         if (picture == null) return ""
         val fps = if (picture.fps > 0) " fps=${picture.fps}" else ""
         val hdr = if (picture.hdr != Hdr.UNKNOWN) " hdr=${picture.hdr.key}" else ""
-        return " size=${picture.width}x${picture.height}$fps$hdr"
+        val mode = picture.dolbyMode?.let { " mode=$it" } ?: ""
+        return " size=${picture.width}x${picture.height}$fps$hdr$mode"
     }
 }

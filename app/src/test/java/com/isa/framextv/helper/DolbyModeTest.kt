@@ -36,10 +36,13 @@ class DolbyModeTest {
     private val switch = DolbyMode { call, arguments, _ -> projector(call, arguments) }
 
     @Test
-    fun gameGetsFullLight() {
-        assertEquals(EvenDolby.BRIGHT, switch.turnTo(EvenDolby.GAME))
-        assertEquals(EvenDolby.GAME, mode)
-        assertEquals(10, light[EvenDolby.GAME])
+    fun gameTakesOverTheLightOfTheModeBefore() {
+        for (from in listOf(EvenDolby.DARK, EvenDolby.BRIGHT)) {
+            mode = from
+            assertEquals(from, switch.turnTo(EvenDolby.GAME))
+            assertEquals(EvenDolby.GAME, mode)
+            assertEquals(light[from], light[EvenDolby.GAME])
+        }
         writes.clear()
         assertEquals(EvenDolby.GAME, switch.turnTo(EvenDolby.GAME))
         assertTrue("nothing to change", writes.isEmpty())

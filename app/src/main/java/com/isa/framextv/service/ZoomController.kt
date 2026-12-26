@@ -143,12 +143,8 @@ class ZoomController(
     /** Sees to it that no shade stays where the bars of a Dolby Vision film were. */
     private val dolby = DolbyKeeper(
         isOn = { settings.evenDolby },
-        load = { settings.evenDolbyMemory },
-        save = { settings.evenDolbyMemory = it },
-        boot = {
-            android.provider.Settings.Global.getInt(service.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1)
-                .takeIf { it >= 0 }
-        },
+        load = { settings.dolbyBefore },
+        save = { settings.dolbyBefore = it },
         turn = { mode, onDone ->
             helper.request(HelperCommands.dolby(mode)) { reply ->
                 Log.i(TAG, "picture mode for Dolby Vision: asked for $mode, answer $reply")
@@ -1076,10 +1072,18 @@ class ZoomController(
             !watch.playing || detection.isPreview -> Unit
             !film.runs -> quality.gone()
             picture != null -> {
-                quality.saw(SystemClock.uptimeMillis(), picture)
+                val now = SystemClock.uptimeMillis()
+                quality.saw(now, picture.copy(dolbyMode = null))
                 if (settings.enabled && picture.hdr == Hdr.DOLBY_VISION) {
-                    val since = SystemClock.uptimeMillis() - zoomChangedAt
-                    dolby.filmPlays(zoomedForMs = since.takeUnless { engines.wanted.isIdentity })
+                    dolby.filmPlays(
+                        DolbyKeeper.Moment(
+                            nowMs = now,
+                            mode = picture.dolbyMode,
+                            zoomedForMs = (now - zoomChangedAt).takeUnless { engines.wanted.isIdentity },
+                            playingForMs = now - watch.playingSinceMs,
+                            untouchedForMs = if (lastKeyMs > 0) now - lastKeyMs else null,
+                        ),
+                    )
                 }
             }
         }

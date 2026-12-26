@@ -87,6 +87,10 @@ class WatchTracker {
     var playing: Boolean = false
         private set
 
+    /** When [playing] last became true. */
+    var playingSinceMs: Long = 0L
+        private set
+
     /** The video is loaded but not running, as far as can be told. */
     var paused: Boolean = false
         private set
@@ -120,6 +124,7 @@ class WatchTracker {
         val started = running && !this.playing
         // A session that says "stopped" ends the film; without a session only leaving the app does.
         if (!running && paused == false) playedBefore = false
+        if (started) playingSinceMs = nowMs
         if (started) isNewFilm = !sessionPaused
         // Some apps drop their session while paused, so no session says nothing about the pause.
         if (running) sessionPaused = false else if (paused != null) sessionPaused = paused

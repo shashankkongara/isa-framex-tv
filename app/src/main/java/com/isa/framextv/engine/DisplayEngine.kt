@@ -104,7 +104,7 @@ internal object HelperCommands {
     private fun picture(facts: Map<String, String>): FilmPicture? {
         val size = facts["size"]?.split('x')?.map { it.toIntOrNull() ?: return null } ?: return null
         if (size.size != 2 || size.any { it <= 0 }) return null
-        return FilmPicture(size[0], size[1], facts["fps"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0, Hdr.of(facts["hdr"]))
+        return FilmPicture(size[0], size[1], facts["fps"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0, Hdr.of(facts["hdr"]), facts["mode"]?.toIntOrNull())
     }
 }
 

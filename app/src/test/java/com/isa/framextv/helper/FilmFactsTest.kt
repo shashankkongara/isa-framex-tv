@@ -40,6 +40,19 @@ class FilmFactsTest {
     }
 
     @Test
+    fun theModeIsOnlyReadForDolbyVision() {
+        format(0, 3840, 2160, 24, 1)
+        answers[DolbyMode.READ_MODE] = intArrayOf(0, 4)
+        kinds(1, 1, 1, 0)
+        assertEquals(4, reader.picture()!!.dolbyMode)
+        kinds(0, 0, 1, 0)
+        assertNull(reader.picture()!!.dolbyMode)
+        kinds(1, 1, 1, 0)
+        answers[DolbyMode.READ_MODE] = intArrayOf(-1, 4)
+        assertNull(reader.picture()!!.dolbyMode)
+    }
+
+    @Test
     fun dolbyVisionIsOnlyNamedWhenItIsSure() {
         format(0, 3840, 2160, 24, 1)
         kinds(1, 0, 0, 0)
@@ -102,6 +115,7 @@ class FilmFactsTest {
     fun whatTheHelperWritesTheAppReads() {
         for (picture in listOf(
             FilmPicture(3840, 2160, 24, Hdr.DOLBY_VISION),
+            FilmPicture(3840, 2160, 24, Hdr.DOLBY_VISION, dolbyMode = 2),
             FilmPicture(1920, 800, 0, Hdr.HDR10_PLUS),
             FilmPicture(1280, 720, 60, Hdr.UNKNOWN),
         )) {
