@@ -549,7 +549,11 @@ Found and measured on 25 December 2026, with one film in Netflix and one in Disn
   within a few percent. It held after the Netflix film was opened anew. Dolby Vision Dark and Custom show the shade like Bright.
 - **Price (log):** Game switches off motion smoothing, noise reduction, gradient smoothing, Dark Detail and Precision Detail.
 - Calls of `IHisVideoApi`: 36 `setPictureMode`, 37 `getPictureMode`. In Dolby Vision: 0 Bright, 1 Dark, 2 Custom, 4 Game. The mode is
-  kept per kind of signal, so ordinary films keep theirs. The app does not touch it.
+  kept per kind of signal, so ordinary films keep theirs.
+- What the app does: once after each restart, when the first Dolby Vision film has been enlarged, the helper sets Game and full light
+  (`DOLBY 4`). A mode picked by hand after that stays. "No shade in Dolby Vision films" in the zoom settings switches it off
+  and puts the old mode back. Rule: `core/EvenDolby.kt`; calls: `helper/DolbyMode.kt`; when: `service/DolbyKeeper.kt`.
+  Tested without a projector only (unit tests; the emulators have no such service).
 - **Game does not survive a restart** (measured once): after it the mode was Bright again, and the mode for ordinary films had changed too.
 - Game starts with the laser at 7 of 10, Bright at 10. Calls 10 and 11 set and read it for the mode in use (measured).
 - Screen size: calls 512 and 513. Screen type: 515 and 516 (2 "Hisense Daylight screen", gain 1.2; 0 "Cinema screen", gain 0.5; needs a restart).

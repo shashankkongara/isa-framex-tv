@@ -77,6 +77,13 @@ internal object HelperCommands {
     fun brightness(reply: String?, count: Int): List<Int>? =
         HelperWire.details(reply)?.split(' ')?.map { it.toIntOrNull() ?: return null }?.takeIf { it.size == count }
 
+    /** Turns the projector's picture mode for Dolby Vision to [mode]. */
+    fun dolby(mode: Int): String = "DOLBY $mode"
+
+    /** The mode that was on before a DOLBY command, or null when it was not carried out. */
+    fun dolbyBefore(reply: String?): Int? =
+        HelperWire.details(reply)?.takeIf { it.startsWith("before=") }?.removePrefix("before=")?.toIntOrNull()
+
     /** What the helper says about the film in the video chip. */
     data class Film(
         /** A film runs through it. */

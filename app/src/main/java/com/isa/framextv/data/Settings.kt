@@ -3,6 +3,7 @@ package com.isa.framextv.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.KeyEvent
+import com.isa.framextv.core.EvenDolby
 import com.isa.framextv.core.Shape
 import com.isa.framextv.core.ZoomPrefs
 
@@ -81,6 +82,19 @@ class Settings private constructor(context: Context) {
     var unzoomWhenPaused: Boolean
         get() = prefs.getBoolean(KEY_UNZOOM_PAUSED, true)
         set(value) = prefs.edit().putBoolean(KEY_UNZOOM_PAUSED, value).apply()
+
+    /** Set the projector's picture mode for Dolby Vision so that no shade stays where the bars were. See EvenDolby. */
+    var evenDolby: Boolean
+        get() = prefs.getBoolean(KEY_EVEN_DOLBY, true)
+        set(value) = prefs.edit().putBoolean(KEY_EVEN_DOLBY, value).apply()
+
+    /** What [EvenDolby] has to know from one film to the next. */
+    var evenDolbyMemory: EvenDolby.Memory
+        get() = EvenDolby.Memory(text("dolbyBoot")?.toIntOrNull(), text("dolbyBefore")?.toIntOrNull()?.takeIf { it in EvenDolby.OTHERS })
+        set(value) {
+            setText("dolbyBoot", value.doneInBoot?.toString())
+            setText("dolbyBefore", value.before?.toString())
+        }
 
     /** Show a short note on screen when the zoom changes. */
     var showPill: Boolean
@@ -172,6 +186,7 @@ class Settings private constructor(context: Context) {
         const val KEY_SETTLE_MS = "settleMs"
         const val KEY_GLIDE_MS = "glideMs"
         const val KEY_UNZOOM_PAUSED = "unzoomWhenPaused"
+        const val KEY_EVEN_DOLBY = "evenDolby"
         const val KEY_SHOW_PILL = "showPill"
         const val KEY_HOTKEY = "hotkey"
         const val KEY_TOGGLE_KEY = "toggleKey"

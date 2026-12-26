@@ -87,6 +87,9 @@ internal class ZoomSettingsPage(host: PageHost) : Page(host) {
         toggle(R.string.ui_zoom_paused, R.string.ui_zoom_paused_summary, { settings.unzoomWhenPaused }) {
             settings.unzoomWhenPaused = it
         }
+        toggle(R.string.ui_zoom_dolby, R.string.ui_zoom_dolby_summary, { settings.evenDolby }) {
+            settings.evenDolby = it
+        }
         toggle(R.string.ui_zoom_note, R.string.ui_zoom_note_summary, { settings.showPill }) {
             settings.showPill = it
         }

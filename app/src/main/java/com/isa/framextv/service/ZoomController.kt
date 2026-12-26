@@ -21,6 +21,7 @@ import com.isa.framextv.core.AutoPilot
 import com.isa.framextv.core.Decision
 import com.isa.framextv.core.EdgeFinder
 import com.isa.framextv.core.FrameReading
+import com.isa.framextv.core.Hdr
 import com.isa.framextv.core.LastQuality
 import com.isa.framextv.core.PictureRect
 import com.isa.framextv.core.Presets
@@ -138,6 +139,23 @@ class ZoomController(
 
     /** How good the picture is that the app in front sends. Only told, never a reason to zoom or not. */
     private val quality = QualityWatch()
+
+    /** Sees to it that no shade stays where the bars of a Dolby Vision film were. */
+    private val dolby = DolbyKeeper(
+        isOn = { settings.evenDolby },
+        load = { settings.evenDolbyMemory },
+        save = { settings.evenDolbyMemory = it },
+        boot = {
+            android.provider.Settings.Global.getInt(service.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1)
+                .takeIf { it >= 0 }
+        },
+        turn = { mode, onDone ->
+            helper.request(HelperCommands.dolby(mode)) { reply ->
+                Log.i(TAG, "picture mode for Dolby Vision: asked for $mode, answer $reply")
+                safely("dolby") { onDone(HelperCommands.dolbyBefore(reply)) }
+            }
+        },
+    )
     private val lastQuality = LastQuality()
     private val qualityWords = ResourceWords(service)
 
@@ -322,6 +340,7 @@ class ZoomController(
     /** A setting was changed. Several change together, so they are read once they have settled. */
     fun settingsChanged() {
         if (!running) return
+        dolby.tryAgain()
         handler.removeCallbacks(settingsSettled)
         handler.post(settingsSettled)
     }
@@ -518,6 +537,7 @@ class ZoomController(
         lines += "video surface: ${detection.geometry.rect}, preview=${v.preview}, layer table available=${probe.isAvailable}, " +
             "tunneled=${detection.geometry.isSideband}, on the chip=$filmOnChip, gone=${detection.geometry.noVideo}, measuring again=${remeasure.waiting(now)}"
         lines += "quality: ${quality.describe(now)}, told=${qualityLine(now) ?: "-"}, fast Wi-Fi=${wifi.isHeld}"
+        lines += "dolby shade: ${dolby.describe()}"
         lines += "detected: ${v.detected?.rect ?: "nothing"} from ${v.detected?.source ?: "-"}"
         lines += "frame shape: $frameAspect"
         lines += "wanted zoom: ${v.wanted}"
@@ -1055,7 +1075,12 @@ class ZoomController(
         when {
             !watch.playing || detection.isPreview -> Unit
             !film.runs -> quality.gone()
-            picture != null -> quality.saw(SystemClock.uptimeMillis(), picture)
+            picture != null -> {
+                quality.saw(SystemClock.uptimeMillis(), picture)
+                if (settings.enabled && picture.hdr == Hdr.DOLBY_VISION) {
+                    dolby.filmPlays(zoomed = lastLook == Look.ZOOMED && !engines.wanted.isIdentity)
+                }
+            }
         }
     }
 

@@ -72,6 +72,7 @@ internal class Daemon(private val usualPort: Int) {
     private val zoomer = Zoomer()
     private val meter = SpotMeter()
     private val signal = PatientSignal()
+    private val dolby = DolbyMode(ask = HisenseChip::ask)
     private val corners = CornerDesk { SystemClock.uptimeMillis() - lastHeard < Protocol.WATCHDOG_MS }
     private val apkPath = Apk.path()
 
@@ -253,6 +254,7 @@ internal class Daemon(private val usualPort: Int) {
             "OK film=${if (runs) 1 else 0} lost=${zoomer.filmLosses}" + if (runs) FilmFacts.write(signal.picture()) else ""
         }
         is Command.Spots -> meter.measure(command.spots).joinToString(" ", prefix = "OK ")
+        is Command.Dolby -> "OK before=${dolby.turnTo(command.mode)}"
         is Command.Set -> answer(zoomer.set(command.mode, command.zoom, command.durationMs))
         is Command.Reset -> answer(zoomer.reset(command.durationMs))
         is Command.Key ->

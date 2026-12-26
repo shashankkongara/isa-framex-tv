@@ -219,6 +219,7 @@ The contract is in `helper/Protocol.kt`; the parser is `Command.parse` in `helpe
 | `RESET [ms]` | `OK` | No zoom |
 | `PING` | `OK` | "The zoom is still wanted." Also puts a zoom back that the system dropped |
 | `FILM` | `OK film=0\|1 lost=<n>`, with a film also `size=WxH fps=<n> hdr=<kind>` | Does a film run through the video chip? How often did its zoom have to be put back? What kind of picture is it? `hdr` is `sdr`, `hdr`, `hdr10plus` or `dolby`. Unknown facts are left out |
+| `DOLBY <mode>` | `OK before=<mode>` | Turns the projector's picture mode for Dolby Vision, only while such a film runs. See [hisense-projector.md](hisense-projector.md#dolby-vision-a-shade-where-the-bars-were) |
 | `SPOTS x,y x,y ...` | `OK b b ...` | Brightness (0 to 255) of up to 40 points. `x` and `y` are ten-thousandths of the screen |
 | `KEY <code>` | `OK` | Press a remote button for the app in front |
 | `SH <task>` | `OK [text]` | One of three fixed tasks: `setup`, `grant-secure-settings`, `media`. No text from the app ever reaches a shell |

@@ -18,6 +18,8 @@ package com.isa.framextv.helper
  *                                            as far as known: size=WxH fps=<n> hdr=<sdr|hdr|hdr10plus|dolby>
  *   client: SPOTS x,y x,y ...        server: OK b b ... (how bright these points of the projected picture are, 0 to 255;
  *                                            x and y in ten-thousandths of the screen. Works when INFO says spots=1)
+ *   client: DOLBY <mode>             server: OK before=<n> (the projector's picture mode for Dolby Vision, while such a film
+ *                                            runs: 4 is Game, with full light; 0, 1 or 2 goes back, if 4 is on)
  *   client: KEY <androidKeyCode>     server: OK            (presses a key as the shell user)
  *   client: ALIGN OPEN               server: OK            (opens the maker's correction page; then ask for the state)
  *   client: ALIGN STATE              server: OK state=<closed|opening|ready|moving|closing|failed> [at=x,y;x,y;x,y;x,y] [why=<reason>]

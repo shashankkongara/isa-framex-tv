@@ -26,7 +26,7 @@ internal object HelperWire {
     const val TASK_REPLY_MS = 15_000L
 
     /** The commands that can be slow. They travel on their own connection so a zoom never waits behind one. */
-    private val TASKS = setOf("SH", "KEY", "SPOTS")
+    private val TASKS = setOf("SH", "KEY", "SPOTS", "DOLBY")
 
     /** The first word of [line]: the command. */
     fun verb(line: String): String = line.trimStart().substringBefore(' ')
