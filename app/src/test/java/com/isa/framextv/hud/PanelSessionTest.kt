@@ -2,6 +2,7 @@ package com.isa.framextv.hud
 
 import android.view.KeyEvent
 import com.isa.framextv.core.Presets
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.RememberScope
 import com.isa.framextv.core.Shape
 import com.isa.framextv.core.SizeRange
@@ -180,6 +181,17 @@ class PanelSessionTest {
             session.press(PanelButton.BACK, panelState()),
         )
         assertFalse(session.comparing)
+    }
+
+    @Test
+    fun onePressChangesThePictureTypeAndClosesThePanel() {
+        fun press(kind: PictureKind?) = sessionOn(PanelRow.KIND).press(PanelButton.OK, panelState().copy(kind = kind))
+        assertEquals(
+            PanelSession.Outcome(listOf(PanelAction.SwitchKind(PictureKind.HDR10), PanelAction.Close), closes = true),
+            press(PictureKind.DOLBY_VISION),
+        )
+        assertEquals(PanelAction.SwitchKind(PictureKind.DOLBY_VISION), press(PictureKind.HDR10).actions.first())
+        assertEquals(actions(), press(null))
     }
 
     @Test

@@ -346,8 +346,8 @@ def s_size(e):
     e.key("down"); e.key("left")
     e.check("one press is one percent", e.wait("p", lambda: "extra=0.89" in e.state().get("preferences", ""), 4), e.state().get("preferences"))
     e.shot("size")
-    # Size is the second row, Reset the eighth.
-    for _ in range(6):
+    # Size is the second row, Reset the ninth.
+    for _ in range(7):
         e.key("down")
     e.shot("reset")
     e.key("ok")

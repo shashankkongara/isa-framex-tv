@@ -246,6 +246,9 @@ class FrameXService : AccessibilityService() {
         }
         val kinds = KindKeeper(this, settings, controller)
         controller.alsoDescribe = kinds::describe
+        controller.kindNow = kinds::now
+        controller.kindRestarts = kinds::restarts
+        controller.switchKind = kinds::switchTo
         val debug = DebugCommands(this, controller, router, settings, probe, lenient)
         parts = Parts(settings, engines, sensor, sampler, controller, router, debug, kinds, worker)
         setupAsked = false

@@ -24,6 +24,7 @@ import com.isa.framextv.core.FilmPicture
 import com.isa.framextv.core.FrameReading
 import com.isa.framextv.core.Hdr
 import com.isa.framextv.core.LastQuality
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.PictureRect
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.Profile
@@ -539,6 +540,11 @@ class ZoomController(
     /** A line of another part of the service for the state dump. */
     var alsoDescribe: () -> String? = { null }
 
+    /** Who looks after the kind of picture the apps are asked for: what is on, who would start again, and how to change it. */
+    var kindNow: () -> PictureKind? = { null }
+    var kindRestarts: () -> String? = { null }
+    var switchKind: (PictureKind) -> Unit = {}
+
     /** Everything the controller knows and why it decided what it did, one fact per line. */
     fun describe(): String {
         val now = SystemClock.uptimeMillis()
@@ -606,6 +612,8 @@ class ZoomController(
         return PanelState(
             appName = pkg?.let { appName(it) } ?: "",
             isDefault = keeper.isDefault,
+            kind = kindNow(),
+            kindRestarts = kindRestarts(),
             title = keeper.title,
             choice = keeper.profile.choice,
             prefs = keeper.profile.prefs,
@@ -663,6 +671,7 @@ class ZoomController(
                     hint.viewerActed()
                     decide("panel reset")
                 }
+                is PanelAction.SwitchKind -> switchKind(action.kind)
                 PanelAction.OpenApp -> {
                     // The panel goes away even when the app's screen cannot be opened.
                     safely("open app") {

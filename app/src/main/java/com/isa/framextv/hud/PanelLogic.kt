@@ -1,6 +1,7 @@
 package com.isa.framextv.hud
 
 import android.view.KeyEvent
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.RememberScope
 import com.isa.framextv.core.Shape
@@ -19,7 +20,7 @@ import kotlin.math.roundToInt
 // It uses nothing of Android but key code numbers, so the unit tests can run it as it is.
 
 /** The rows of the quick panel the viewer can stop on, top to bottom. */
-internal enum class PanelRow { ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, COMPARE, RESET, OPEN_APP }
+internal enum class PanelRow { ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, KIND, COMPARE, RESET, OPEN_APP }
 
 /** What a remote button means to the panel. */
 internal enum class PanelButton {
@@ -331,6 +332,10 @@ internal object MoveSteps {
     fun percent(prefs: ZoomPrefs): Int = (prefs.normalized().shiftY * 100f).roundToInt()
 }
 
+/** What OK on the picture type row changes [now] to: there are two to choose from, Dolby Vision and HDR10. */
+internal fun otherKind(now: PictureKind): PictureKind =
+    if (now == PictureKind.DOLBY_VISION) PictureKind.HDR10 else PictureKind.DOLBY_VISION
+
 /**
  * What the viewer is doing in the panel: the row they are on and whether they are comparing. It
  * turns button presses into the actions the host is told.
@@ -405,7 +410,7 @@ internal class PanelSession {
         PanelRow.SUBTITLES -> prefsChange(state, state.prefs.copy(keepSubtitles = !state.prefs.keepSubtitles))
         PanelRow.REMEMBER ->
             PanelAction.Remember(Steps.around(RememberScope.entries, state.remember, forward))
-        PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
+        PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
     }
 
     /** Nothing is sent when a step changed nothing (the end of a scale was reached). */
@@ -417,6 +422,9 @@ internal class PanelSession {
             comparing = !comparing
             Outcome(listOf(PanelAction.Compare(comparing)))
         }
+        // One press does it all: the choice is made, and the app on screen starts again with it.
+        PanelRow.KIND -> state.kind?.let { Outcome(listOf(PanelAction.SwitchKind(otherKind(it)), PanelAction.Close), closes = true) }
+            ?: Outcome(emptyList())
         PanelRow.RESET -> Outcome(if (state.isDefault) emptyList() else listOf(PanelAction.Reset))
         // Opening the app ends the panel's job, so the host is told both.
         PanelRow.OPEN_APP -> Outcome(listOf(PanelAction.OpenApp, PanelAction.Close), closes = true)

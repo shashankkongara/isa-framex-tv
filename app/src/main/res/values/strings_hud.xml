@@ -10,6 +10,12 @@
     <string name="hud_row_subtitles">Keep subtitles</string>
     <string name="hud_row_remember">Remember</string>
     <string name="hud_row_compare">Compare</string>
+    <string name="hud_row_kind">Picture type</string>
+    <string name="hud_kind_unknown">Not known</string>
+    <!-- %1$s is Dolby Vision or HDR10, %2$s the app on screen. -->
+    <string name="hud_hint_kind">OK to change to %1$s</string>
+    <string name="hud_hint_kind_restarts">OK to change to %1$s. %2$s starts again.</string>
+    <string name="hud_hint_kind_none">This cannot be changed right now</string>
     <string name="hud_row_reset">Reset to default</string>
     <!-- %1$s is this app's own name. -->
     <string name="hud_row_open_app">Open %1$s</string>

@@ -1,5 +1,6 @@
 package com.isa.framextv.hud
 
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.PictureRect
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.RememberScope
@@ -122,7 +123,7 @@ class PanelWriterTest {
         val text = write(panelState())
         assertEquals(PanelRow.entries, text.rows.map { it.row })
         assertEquals(
-            listOf("Zoom", "Size", "Fill by", "Move picture", "Keep subtitles", "Remember", "Compare", "Reset to default", "Open ISA FrameX TV"),
+            listOf("Zoom", "Size", "Fill by", "Move picture", "Keep subtitles", "Remember", "Picture type", "Compare", "Reset to default", "Open ISA FrameX TV"),
             text.rows.map { it.label },
         )
     }
@@ -247,7 +248,7 @@ class PanelWriterTest {
         assertFalse(row.canGoLeft)
         assertFalse(row.canGoRight)
         // Every other row stays usable.
-        val others = write(panelState(canStretch = false)).rows.filter { it.row != PanelRow.SHAPE }
+        val others = write(panelState(canStretch = false)).rows.filter { it.row != PanelRow.SHAPE && it.row != PanelRow.KIND }
         assertTrue(others.all { it.available })
     }
 
@@ -285,6 +286,17 @@ class PanelWriterTest {
     fun theCompareRowSaysWhenTheOriginalIsShowing() {
         assertNull(write(panelState(), PanelRow.COMPARE, comparing = false).row(PanelRow.COMPARE).value)
         assertEquals("Original", write(panelState(), PanelRow.COMPARE, comparing = true).row(PanelRow.COMPARE).value)
+    }
+
+    @Test
+    fun thePictureTypeSaysWhatIsOnAndWhatOkDoes() {
+        val dolby = write(panelState().copy(kind = PictureKind.DOLBY_VISION, kindRestarts = "Disney+"), PanelRow.KIND)
+        assertEquals("Dolby Vision", dolby.row(PanelRow.KIND).value)
+        assertEquals("OK to change to HDR10. Disney+ starts again.", dolby.footer)
+        val hdr = write(panelState().copy(kind = PictureKind.HDR10), PanelRow.KIND)
+        assertEquals("HDR10", hdr.row(PanelRow.KIND).value)
+        assertEquals("OK to change to Dolby Vision", hdr.footer)
+        assertFalse(write(panelState(), PanelRow.KIND).row(PanelRow.KIND).available)
     }
 
     @Test

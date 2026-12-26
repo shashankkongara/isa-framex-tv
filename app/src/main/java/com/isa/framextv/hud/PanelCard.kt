@@ -243,6 +243,6 @@ internal class PanelCard(context: Context) {
         val SCALES = setOf(PanelRow.SIZE, PanelRow.MOVE)
 
         /** The rows with a line above them: first the picture, then what is kept, then what OK does. */
-        val STARTS_A_GROUP = setOf(PanelRow.SUBTITLES, PanelRow.COMPARE)
+        val STARTS_A_GROUP = setOf(PanelRow.SUBTITLES, PanelRow.KIND, PanelRow.COMPARE)
     }
 }

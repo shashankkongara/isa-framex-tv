@@ -111,13 +111,13 @@ internal class KindSwitch(
     }
 }
 
-/** An app asks what the screen can show when it starts. So those that run unseen are ended after a change. */
+/** An app asks what the screen can show when it starts. So all of them are ended after a change. */
 internal object VideoAppsEnd {
     private const val EACH_MS = 2_000L
 
-    /** Ends the known video apps that are in the background. Android itself spares the one on screen, and any with work to finish. */
-    fun endHidden() {
-        for (app in VideoApps.KNOWN) if (app != Protocol.PACKAGE) Exec.call(listOf("am", "kill", app), EACH_MS)
+    /** Ends the known video apps. "am kill" would spare any with work to finish, and that one would go on with the old kind. */
+    fun endAll() {
+        for (app in VideoApps.KNOWN) if (app != Protocol.PACKAGE) Exec.call(listOf("am", "force-stop", app), EACH_MS)
     }
 
     /** True when this app is no longer installed. Asked twice, since it may be in the middle of an update. */

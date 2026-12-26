@@ -1,6 +1,7 @@
 package com.isa.framextv.hud
 
 import com.isa.framextv.R
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.PictureRect
 import com.isa.framextv.core.Presets
 import com.isa.framextv.core.RememberScope
@@ -20,6 +21,7 @@ internal enum class Word(val resId: Int) {
     ROW_SUBTITLES(R.string.hud_row_subtitles),
     ROW_REMEMBER(R.string.hud_row_remember),
     ROW_COMPARE(R.string.hud_row_compare),
+    ROW_KIND(R.string.hud_row_kind),
     ROW_RESET(R.string.hud_row_reset),
     ROW_OPEN_APP(R.string.hud_row_open_app),
 
@@ -48,6 +50,13 @@ internal enum class Word(val resId: Int) {
     HINT_SIZE_WHOLE(R.string.hud_hint_size_whole),
     HINT_COMPARE(R.string.hud_hint_compare),
     HINT_COMPARE_END(R.string.hud_hint_compare_end),
+    KIND_DOLBY(R.string.kind_dolby),
+    KIND_HDR10(R.string.kind_hdr10),
+    KIND_SDR(R.string.kind_sdr),
+    KIND_UNKNOWN(R.string.hud_kind_unknown),
+    HINT_KIND(R.string.hud_hint_kind),
+    HINT_KIND_RESTARTS(R.string.hud_hint_kind_restarts),
+    HINT_KIND_NONE(R.string.hud_hint_kind_none),
     HINT_RESET(R.string.hud_hint_reset),
     HINT_RESET_DONE(R.string.hud_hint_reset_done),
     HINT_OPEN_APP(R.string.hud_hint_open_app),
@@ -138,7 +147,7 @@ internal const val QUALITY_GAP = " · "
 /** Puts a [PanelState] into words. Plain logic, so the labels can be unit tested. */
 internal object PanelWriter {
 
-    private val OK_ROWS = setOf(PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)
+    private val OK_ROWS = setOf(PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)
 
     /** The panel for [state], with the viewer on row [selected] and comparing or not. */
     fun write(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): PanelText {
@@ -241,6 +250,10 @@ internal object PanelWriter {
                 row, words.say(Word.ROW_COMPARE), if (comparing) words.say(Word.COMPARE_ORIGINAL) else null,
                 selected, true, false, false, takesOk = true,
             )
+            PanelRow.KIND -> RowText(
+                row, words.say(Word.ROW_KIND), state.kind?.let { kindLabel(it, words) } ?: words.say(Word.KIND_UNKNOWN),
+                selected, state.kind != null, false, false, takesOk = state.kind != null,
+            )
             PanelRow.RESET -> RowText(
                 row, words.say(Word.ROW_RESET), null, selected, !state.isDefault, false, false, takesOk = !state.isDefault,
             )
@@ -285,11 +298,27 @@ internal object PanelWriter {
     private fun hint(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): String = when (selected) {
         PanelRow.SHAPE -> if (state.canStretch) words.say(Word.HINT_CHANGE) else cropOnlyHint(state, words)
         PanelRow.COMPARE -> words.say(if (comparing) Word.HINT_COMPARE_END else Word.HINT_COMPARE)
+        PanelRow.KIND -> kindHint(state, words)
         PanelRow.RESET -> words.say(if (state.isDefault) Word.HINT_RESET_DONE else Word.HINT_RESET)
         PanelRow.OPEN_APP -> words.say(Word.HINT_OPEN_APP)
         PanelRow.SIZE ->
             words.say(if (SizeSteps.isWhole(state.prefs, state.sizes)) Word.HINT_SIZE_WHOLE else Word.HINT_CHANGE)
         PanelRow.ZOOM, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
+    }
+
+    private fun kindLabel(kind: PictureKind, words: Words): String = words.say(
+        when (kind) {
+            PictureKind.DOLBY_VISION -> Word.KIND_DOLBY
+            PictureKind.HDR10 -> Word.KIND_HDR10
+            PictureKind.SDR -> Word.KIND_SDR
+        },
+    )
+
+    /** What OK changes the picture type to, and that the app on screen starts again for it. */
+    private fun kindHint(state: PanelState, words: Words): String {
+        val next = kindLabel(otherKind(state.kind ?: return words.say(Word.HINT_KIND_NONE)), words)
+        val app = oneLine(state.kindRestarts) ?: return words.say(Word.HINT_KIND, next)
+        return words.say(Word.HINT_KIND_RESTARTS, next, app)
     }
 
     /** Says why the shape row is faded, naming the zoom method when the host gave its name. */

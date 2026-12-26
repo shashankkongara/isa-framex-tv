@@ -1,5 +1,6 @@
 package com.isa.framextv.hud
 
+import com.isa.framextv.core.PictureKind
 import com.isa.framextv.core.PictureRect
 import com.isa.framextv.core.RememberScope
 import com.isa.framextv.core.SizeRange
@@ -45,6 +46,10 @@ data class PanelState(
     val sizes: SizeRange = SizeRange(),
     /** True when nothing was changed for this film and app, so there is nothing to reset. */
     val isDefault: Boolean = false,
+    /** The kind of picture the apps are asked for, or null when that cannot be changed here. */
+    val kind: PictureKind? = null,
+    /** The app that has to start again when it is changed, by name, or null. */
+    val kindRestarts: String? = null,
 )
 
 /** What the viewer did in the panel. */
@@ -66,6 +71,9 @@ sealed class PanelAction {
 
     /** Forget what was changed for this film and this app, and go back to what every film starts with. */
     object Reset : PanelAction()
+
+    /** Have the apps asked for [kind] from now on. The app on screen starts again, or it would not notice. */
+    data class SwitchKind(val kind: PictureKind) : PanelAction()
 
     /** Open the app's own settings screen. */
     object OpenApp : PanelAction()

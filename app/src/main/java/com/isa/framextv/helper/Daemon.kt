@@ -339,9 +339,9 @@ internal class Daemon(private val usualPort: Int) {
             val before = kinds.now()
             kinds.turnTo(command.kind)
             HelperLog.i("picture kind is now ${command.kind.key}")
-            // Before the answer: the app then opens this one again.
+            // Before the answer: the app then opens the one on screen again.
             command.restart?.let { Exec.run("am", "force-stop", it) }
-            if (before != command.kind) startThread("framex-kind", VideoAppsEnd::endHidden)
+            if (before != command.kind) VideoAppsEnd.endAll()
             "OK"
         }
         // The reply promises the zoom is off, so take it off before answering.

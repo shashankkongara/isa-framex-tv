@@ -19,9 +19,8 @@ import com.isa.framextv.sense.PictureMenu
 
 /**
  * Looks after the kind of picture the apps are asked for (Dolby Vision, HDR10, SDR), and has the helper
- * make the change when it does no harm. The box beside the projector's picture menu is gone, because the
- * viewer did not want it: whatever was chosen in it goes back to Dolby Vision. It only comes up by the
- * debug command. Main thread only.
+ * make the change. It is chosen in the quick panel. The box beside the projector's picture menu is gone,
+ * because the viewer did not want it; it only comes up by the debug command. Main thread only.
  */
 internal class KindKeeper(
     private val service: AccessibilityService,
@@ -49,7 +48,8 @@ internal class KindKeeper(
 
     fun start() {
         running = true
-        settings.pictureKind = PictureKind.DOLBY_VISION
+        // Nothing offers it any more, so nobody could leave it.
+        if (settings.pictureKind == PictureKind.SDR) settings.pictureKind = PictureKind.DOLBY_VISION
         menu.start()
         menu.windowsChanged()
         linkChanged()
@@ -92,6 +92,19 @@ internal class KindKeeper(
     fun pretendMenu(open: Boolean) {
         pretended = open
         showOrHide()
+    }
+
+    /** What the apps are asked for now, or null when it cannot be changed. */
+    fun now(): PictureKind? = rule.active.takeIf { rule.isPossible && settings.enabled }
+
+    /** The name of the app that a change would start again, or null. */
+    fun restarts(): String? = appToRestart()?.let(controller::nameOf)
+
+    /** Changes it at once. The app on screen is ended and opened again, or it would not notice. */
+    fun switchTo(kind: PictureKind) {
+        settings.pictureKind = kind
+        rule.chosen()
+        if (appToRestart() != null) restart() else follow()
     }
 
     fun describe(): String = "picture type: chosen=${settings.pictureKind.key}, active=${rule.active?.key ?: "-"}, " +
