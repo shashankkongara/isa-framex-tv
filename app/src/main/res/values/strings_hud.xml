@@ -102,4 +102,6 @@
     <string name="hud_hint_close_app">OK to close it, left or right to pick</string>
     <string name="hud_hint_close_none">No app is open</string>
     <string name="hud_hint_zoom">Left or right to change, up to close apps</string>
+    <string name="closed_app">%1$s closed</string>
+    <string name="close_failed">Could not close %1$s</string>
 </resources>

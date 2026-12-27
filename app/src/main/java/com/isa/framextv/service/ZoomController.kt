@@ -547,6 +547,9 @@ class ZoomController(
     /** The app in front, or null. */
     val frontPackage: String? get() = front.pkg
 
+    /** The home screen's package while it is in front, else null. */
+    val homeInFront: String? get() = front.pkg?.takeIf { running && it == homePkg }
+
     /** No film and no video app is on screen, nor waiting under a system page: the home screen or a settings page is. */
     val isAtRest: Boolean get() = running && front.pkg != null && offLimits(front.pkg) && !away.isOn && !watch.playing
 

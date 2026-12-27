@@ -6,9 +6,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import android.widget.Toast
+import com.isa.framextv.R
 import com.isa.framextv.data.Hotkey
 import com.isa.framextv.data.Settings
 import com.isa.framextv.engine.HelperClient
+import com.isa.framextv.engine.HelperCommands
 
 /**
  * Takes the remote's buttons from the accessibility service and hands them to [KeyFlow], which
@@ -40,8 +43,35 @@ class KeyRouter(
         override fun replay(keyCode: Int): Boolean = press(keyCode)
     })
 
+    private val icons = HomeIcons(service)
+    private val backTwice = BackTwice(object : BackTwice.Host {
+        override fun selectedApp(): String? {
+            if (controller.panelShowing || flow.isCapturing) return null
+            // ISA ArcX, a home screen of the same author, closes its apps on Back twice by itself.
+            return controller.homeInFront?.takeIf { it != "com.isa.arcx" }?.let(icons::selected)
+        }
+
+        override fun close(app: String) {
+            helper.request(HelperCommands.close(listOf(app))) { reply ->
+                val name = controller.nameOf(app)
+                val words = if (reply != null && reply.startsWith("OK")) R.string.closed_app else R.string.close_failed
+                Toast.makeText(service, service.getString(words, name), Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        override fun pressBack() {
+            press(KeyEvent.KEYCODE_BACK)
+        }
+
+        override fun held() {
+            val panel = settings.hotkey
+            if (panel.keyCode == KeyEvent.KEYCODE_BACK && panel.gesture == Hotkey.Gesture.LONG) controller.openPanel() else pressBack()
+        }
+    })
+
     private val timer = Runnable {
         try {
+            backTwice.onTimer(SystemClock.uptimeMillis())
             flow.onTimer(SystemClock.uptimeMillis())
         } catch (t: Throwable) {
             Log.w(TAG, "key timer failed", t)
@@ -94,6 +124,12 @@ class KeyRouter(
             else -> return false
         }
         return try {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                // A press that came too late has been given to the home screen already.
+                if (!late && backTwice.onBack(down, event.repeatCount > 0, event.eventTime)) return true
+            } else if (down) {
+                backTwice.onOtherButton(event.eventTime)
+            }
             flow.onKey(event.keyCode, down, event.repeatCount, event.downTime, event.eventTime, event, late)
         } catch (t: Throwable) {
             Log.w(TAG, "key handling failed", t)
@@ -123,6 +159,7 @@ class KeyRouter(
     fun stop() {
         handler.removeCallbacksAndMessages(null)
         flow.reset()
+        backTwice.reset()
     }
 
     private fun pretend(keyCode: Int, start: Long, afterMs: Long, heldMs: Long) {
@@ -133,9 +170,10 @@ class KeyRouter(
     }
 
     private fun armTimer() {
-        handler.removeCallbacks(timer)
-        val at = flow.deadlineMs
-        if (at != GestureMachine.NO_DEADLINE) handler.postAtTime(timer, at)
+        handler.removeCallbacksAndMessages(TIMER)
+        for (at in listOf(flow.deadlineMs, backTwice.deadlineMs)) {
+            if (at != GestureMachine.NO_DEADLINE) handler.postAtTime({ timer.run() }, TIMER, at)
+        }
     }
 
     /** Presses [keyCode] for the app. True when that is done on return, false when the helper is still at it. */
@@ -162,6 +200,7 @@ class KeyRouter(
     private companion object {
         const val TAG = "FrameX"
         const val TAP_MS = 60L
+        val TIMER = Any()
 
         /**
          * Android waits 500 ms for an answer about a button, then gives it to the app and ignores
