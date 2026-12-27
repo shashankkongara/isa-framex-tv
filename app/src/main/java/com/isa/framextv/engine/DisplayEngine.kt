@@ -15,6 +15,16 @@ import java.util.Locale
 /** The lines the display engines send to the helper, and what its answers mean. Plain Kotlin, tested off the device. */
 internal object HelperCommands {
 
+    /** Which apps are open. */
+    const val APPS = "APPS"
+
+    /** End these apps. */
+    fun close(apps: List<String>): String = "CLOSE " + apps.joinToString(" ")
+
+    /** The packages in the answer to [APPS]. */
+    fun apps(reply: String?): List<String> = HelperWire.details(reply)?.split(' ')?.filter { it.isNotEmpty() }.orEmpty()
+
+
     /** Keeps the helper's watchdog quiet and makes it write the zoom to the display again. */
     const val PING = "PING"
 

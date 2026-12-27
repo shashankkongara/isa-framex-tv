@@ -96,4 +96,10 @@
 
     <!-- The remote's OK button, drawn as a key on the rows it works. The same in every language. -->
     <string name="hud_key_ok" translatable="false">OK</string>
+    <string name="hud_row_close_all">Close all apps</string>
+    <string name="hud_row_close_app">Close app</string>
+    <string name="hud_hint_close_all">OK to close every open app</string>
+    <string name="hud_hint_close_app">OK to close it, left or right to pick</string>
+    <string name="hud_hint_close_none">No app is open</string>
+    <string name="hud_hint_zoom">Left or right to change, up to close apps</string>
 </resources>

@@ -14,6 +14,11 @@ import com.isa.framextv.core.ZoomPrefs
 internal enum class Word(val resId: Int) {
     APP_NAME(R.string.app_name),
 
+    ROW_CLOSE_ALL(R.string.hud_row_close_all),
+    ROW_CLOSE_APP(R.string.hud_row_close_app),
+    HINT_CLOSE_ALL(R.string.hud_hint_close_all),
+    HINT_CLOSE_APP(R.string.hud_hint_close_app),
+    HINT_CLOSE_NONE(R.string.hud_hint_close_none),
     ROW_ZOOM(R.string.hud_row_zoom),
     ROW_SIZE(R.string.hud_row_size),
     ROW_SHAPE(R.string.hud_row_shape),
@@ -61,6 +66,7 @@ internal enum class Word(val resId: Int) {
     NO_BARS(R.string.hud_no_bars),
 
     HINT_CHANGE(R.string.hud_hint_change),
+    HINT_ZOOM(R.string.hud_hint_zoom),
     HINT_SIZE_WHOLE(R.string.hud_hint_size_whole),
     HINT_COMPARE(R.string.hud_hint_compare),
     HINT_COMPARE_END(R.string.hud_hint_compare_end),
@@ -163,7 +169,7 @@ internal const val QUALITY_GAP = " · "
 /** Puts a [PanelState] into words. Plain logic, so the labels can be unit tested. */
 internal object PanelWriter {
 
-    private val OK_ROWS = setOf(PanelRow.PICTURE, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)
+    private val OK_ROWS = setOf(PanelRow.CLOSE_ALL, PanelRow.CLOSE_APP, PanelRow.PICTURE, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP)
 
     /** The panel for [state], with the viewer on row [selected] and comparing or not. */
     fun write(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): PanelText {
@@ -236,6 +242,15 @@ internal object PanelWriter {
     private fun row(row: PanelRow, state: PanelState, selected: Boolean, comparing: Boolean, words: Words): RowText {
         val prefs = state.prefs
         return when (row) {
+            PanelRow.CLOSE_ALL -> RowText(
+                row, words.say(Word.ROW_CLOSE_ALL), state.openCount.takeIf { it > 0 }?.toString(), selected,
+                state.openCount > 0, false, false, takesOk = state.openCount > 0,
+            )
+            // Left and right pick, OK closes, so this row shows the arrows and not the OK key.
+            PanelRow.CLOSE_APP -> RowText(
+                row, words.say(Word.ROW_CLOSE_APP), oneLine(state.closeName), selected, state.openCount > 0,
+                canGoLeft = state.openCount > 1, canGoRight = state.openCount > 1,
+            )
             PanelRow.ZOOM -> RowText(row, words.say(Word.ROW_ZOOM), choiceLabel(state.choice, words), selected, true, true, true)
             PanelRow.SIZE -> RowText(
                 row, words.say(Word.ROW_SIZE),
@@ -326,6 +341,8 @@ internal object PanelWriter {
 
     /** The key hint for the row the viewer is on, shown when the host has nothing to say. */
     private fun hint(state: PanelState, selected: PanelRow, comparing: Boolean, words: Words): String = when (selected) {
+        PanelRow.CLOSE_ALL -> words.say(if (state.openCount > 0) Word.HINT_CLOSE_ALL else Word.HINT_CLOSE_NONE)
+        PanelRow.CLOSE_APP -> words.say(if (state.openCount > 0) Word.HINT_CLOSE_APP else Word.HINT_CLOSE_NONE)
         PanelRow.SHAPE -> if (state.canStretch) words.say(Word.HINT_CHANGE) else cropOnlyHint(state, words)
         PanelRow.COMPARE -> words.say(if (comparing) Word.HINT_COMPARE_END else Word.HINT_COMPARE)
         PanelRow.KIND -> kindHint(state, words)
@@ -346,7 +363,8 @@ internal object PanelWriter {
         PanelRow.OPEN_APP -> words.say(Word.HINT_OPEN_APP)
         PanelRow.SIZE ->
             words.say(if (SizeSteps.isWhole(state.prefs, state.sizes)) Word.HINT_SIZE_WHOLE else Word.HINT_CHANGE)
-        PanelRow.ZOOM, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
+        PanelRow.ZOOM -> words.say(Word.HINT_ZOOM)
+        PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER -> words.say(Word.HINT_CHANGE)
     }
 
     /** A row for one of the projector's settings. The mark on its scale is where it stood when the panel was opened. */

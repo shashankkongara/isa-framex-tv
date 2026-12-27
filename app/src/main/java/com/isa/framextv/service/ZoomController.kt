@@ -194,6 +194,8 @@ class ZoomController(
     /** Held while a film plays, and never longer. */
     private val wifi = fastWifi(service)
 
+    /** The open apps, for the panel's two rows that close them. */
+    private val openApps = AppsDesk { line, onReply -> helper.request(line) { reply -> safely("open apps") { onReply(reply) } } }
     private var panel: QuickPanel? = null
     private var running = false
     private var deciding = false
@@ -453,6 +455,7 @@ class ZoomController(
             p.setScreenZoom(engines.screenZoom)
             p.show()
             desk.open { panel?.refresh() }
+            openApps.open(front.pkg, homePkg) { panel?.refresh() }
             val now = SystemClock.uptimeMillis()
             val zoomed = !engines.wanted.isIdentity
             if (remeasure.beginForPanel(now, zoomed, probe.isAvailable, detection.geometry.isLayerSettled)) pacer.event()
@@ -643,6 +646,9 @@ class ZoomController(
             canStretch = engine?.canStretch ?: true,
             engineName = engineName(engine?.id),
             notice = panelNotice(),
+            closeName = openApps.picked?.let { appName(it) },
+            openCount = openApps.apps.size,
+            closeFirst = pkg != null && pkg == homePkg,
             quality = qualityLine(now),
             qualityNote = qualityNote(now),
             sizes = ZoomMath.sizesFor(
@@ -694,6 +700,10 @@ class ZoomController(
                 is PanelAction.SwitchKind -> switchKind(action.kind)
                 // The settings listener tells the controller.
                 is PanelAction.PreferSmoothDolby -> settings.evenDolby = !action.smooth
+                is PanelAction.PickApp -> openApps.pick(action.forward)
+                // Closing the app in front brings up another screen; the panel has no business there.
+                PanelAction.CloseApp -> if (openApps.close() == front.pkg) closePanel()
+                PanelAction.CloseAllApps -> openApps.closeAll()
                 PanelAction.OpenApp -> {
                     // The panel goes away even when the app's screen cannot be opened.
                     safely("open app") {

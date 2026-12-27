@@ -37,7 +37,12 @@ class PanelSessionTest {
     fun upAndDownMoveThroughTheRowsAndStopAtTheEnds() {
         val session = PanelSession()
         assertEquals(PanelRow.ZOOM, session.selected)
+        // Up from the first row is the small page that closes apps.
         assertEquals(actions(), session.press(PanelButton.UP, panelState()))
+        assertEquals(PanelRow.CLOSE_APP, session.selected)
+        repeat(2) { assertEquals(actions(), session.press(PanelButton.UP, panelState())) }
+        assertEquals(PanelRow.CLOSE_ALL, session.selected)
+        repeat(2) { assertEquals(actions(), session.press(PanelButton.DOWN, panelState())) }
         assertEquals(PanelRow.ZOOM, session.selected)
 
         val visited = ArrayList<PanelRow>()
@@ -48,6 +53,20 @@ class PanelSessionTest {
         assertEquals(PanelRow.ZOOM.page + listOf(PanelRow.OPEN_APP, PanelRow.OPEN_APP), visited)
         session.press(PanelButton.UP, panelState())
         assertEquals(PanelRow.RESET, session.selected)
+    }
+
+    @Test
+    fun theCloseRowsPickAndCloseOpenApps() {
+        val session = sessionOn(PanelRow.CLOSE_APP)
+        val open = panelState().copy(openCount = 2, closeName = "Netflix")
+        assertEquals(actions(PanelAction.PickApp(true)), session.press(PanelButton.RIGHT, open))
+        assertEquals(actions(PanelAction.CloseApp), session.press(PanelButton.OK, open))
+        assertEquals(actions(), session.press(PanelButton.OK, panelState()))
+        session.press(PanelButton.UP, open)
+        assertEquals(
+            PanelSession.Outcome(listOf(PanelAction.CloseAllApps, PanelAction.Close), closes = true),
+            session.press(PanelButton.OK, open),
+        )
     }
 
     @Test

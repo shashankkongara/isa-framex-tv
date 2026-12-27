@@ -137,6 +137,12 @@ internal sealed class Command {
     /** Say whether a Dolby Vision film is opening, as soon as that is other than [known]. */
     data class PathNews(val known: Boolean) : Command()
 
+    /** Say which apps are open. */
+    data object Apps : Command()
+
+    /** End these apps for good. */
+    data class Close(val apps: List<String>) : Command()
+
     /** Say which kind of picture the apps are asked for. */
     data object KindNow : Command()
 
@@ -218,6 +224,8 @@ internal sealed class Command {
                 "KEY" -> key(args)
                 "ALIGN" -> align(args)
                 "KIND" -> kind(args)
+                "APPS" -> if (args.isEmpty()) Apps else Invalid("usage: APPS")
+                "CLOSE" -> if (args.isNotEmpty() && args.all(OpenApps::mayClose)) Close(args) else Invalid("usage: CLOSE <app> ...")
                 "TUNE" -> tune(args)
                 "SH" -> shell(args)
                 else -> Invalid("unknown command")

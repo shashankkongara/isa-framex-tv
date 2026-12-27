@@ -129,6 +129,13 @@ class PanelWriterTest {
     }
 
     @Test
+    fun theRowsThatCloseAppsAreAPageOfTheirOwn() {
+        val text = write(panelState().copy(openCount = 2, closeName = "Netflix"), PanelRow.CLOSE_APP)
+        assertEquals(listOf("Close all apps", "Close app"), text.rows.map { it.label })
+        assertEquals(listOf("2", "Netflix"), text.rows.map { it.value })
+    }
+
+    @Test
     fun exactlyTheSelectedRowIsMarked() {
         for (selected in PanelRow.entries) {
             val text = write(panelState(), selected)
@@ -325,7 +332,8 @@ class PanelWriterTest {
     @Test
     fun theLastLineIsAHintForTheRowTheViewerIsOn() {
         fun hint(row: PanelRow, comparing: Boolean = false) = write(panelState(), row, comparing).footer
-        for (row in listOf(PanelRow.ZOOM, PanelRow.SIZE, PanelRow.SHAPE, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER)) {
+        assertEquals("Left or right to change, up to close apps", hint(PanelRow.ZOOM))
+        for (row in listOf(PanelRow.SIZE, PanelRow.SHAPE, PanelRow.MOVE, PanelRow.SUBTITLES, PanelRow.REMEMBER)) {
             assertEquals("Left or right to change", hint(row))
         }
         assertEquals("OK to see the original", hint(PanelRow.COMPARE))

@@ -26,7 +26,11 @@ internal enum class PanelRow(
     val setting: PictureSetting? = null,
     /** True for the rows of the second page, which the row [PICTURE] opens. */
     val isPicture: Boolean = setting != null,
+    /** True for the rows that close apps, a small page above the first one. */
+    val isClose: Boolean = false,
 ) {
+    CLOSE_ALL(isClose = true),
+    CLOSE_APP(isClose = true),
     ZOOM, SIZE, SHAPE, MOVE, SUBTITLES, REMEMBER, PICTURE, COMPARE, RESET, OPEN_APP,
 
     KIND(isPicture = true),
@@ -38,7 +42,7 @@ internal enum class PanelRow(
     PICTURE_RESET(isPicture = true);
 
     /** The rows of the same page, top to bottom. */
-    val page: List<PanelRow> get() = entries.filter { it.isPicture == isPicture }
+    val page: List<PanelRow> get() = entries.filter { it.isPicture == isPicture && it.isClose == isClose }
 }
 
 /** What a remote button means to the panel. */
@@ -373,8 +377,8 @@ internal class PanelSession {
         private set
 
     /** Back to how a newly opened panel starts. Tells the host nothing. */
-    fun reset() {
-        selected = PanelRow.ZOOM
+    fun reset(start: PanelRow = PanelRow.ZOOM) {
+        selected = start
         comparing = false
     }
 
@@ -414,7 +418,12 @@ internal class PanelSession {
 
     private fun moveBy(rows: Int): List<PanelAction> {
         val all = selected.page
-        val next = all[(all.indexOf(selected) + rows).coerceIn(0, all.lastIndex)]
+        // Up from the first row leads to the rows that close apps, and down from their last one leads back.
+        val next = when {
+            selected == PanelRow.ZOOM && rows < 0 -> PanelRow.CLOSE_APP
+            selected == PanelRow.CLOSE_APP && rows > 0 -> PanelRow.ZOOM
+            else -> all[(all.indexOf(selected) + rows).coerceIn(0, all.lastIndex)]
+        }
         if (next == selected) return emptyList()
         selected = next
         // Comparing belongs to its row: moving on puts the zoom back.
@@ -422,6 +431,7 @@ internal class PanelSession {
     }
 
     private fun change(state: PanelState, forward: Boolean): PanelAction? = when (selected) {
+        PanelRow.CLOSE_APP -> if (state.openCount > 1) PanelAction.PickApp(forward) else null
         PanelRow.ZOOM ->
             PanelAction.Choose(if (forward) ZoomChoices.next(state.choice) else ZoomChoices.previous(state.choice))
         PanelRow.SIZE -> prefsChange(state, if (forward) SizeSteps.more(state.prefs, state.sizes) else SizeSteps.less(state.prefs, state.sizes))
@@ -441,7 +451,7 @@ internal class PanelSession {
             if (next == null || next == now) null else PanelAction.Tune(setting, next)
         }
         PanelRow.DOLBY -> state.dolbySmooth?.let { PanelAction.PreferSmoothDolby(!it) }
-        PanelRow.PICTURE, PanelRow.PICTURE_RESET, PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
+        PanelRow.PICTURE, PanelRow.PICTURE_RESET, PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP, PanelRow.CLOSE_ALL -> null
     }
 
     /** Nothing is sent when a step changed nothing (the end of a scale was reached). */
@@ -449,6 +459,10 @@ internal class PanelSession {
         if (next == state.prefs) null else PanelAction.ChangePrefs(next)
 
     private fun confirm(state: PanelState): Outcome = when (selected) {
+        PanelRow.CLOSE_APP -> Outcome(if (state.openCount == 0) emptyList() else listOf(PanelAction.CloseApp))
+        PanelRow.CLOSE_ALL ->
+            if (state.openCount == 0) Outcome(emptyList())
+            else Outcome(stopComparing() + PanelAction.CloseAllApps + PanelAction.Close, closes = true)
         PanelRow.COMPARE -> {
             comparing = !comparing
             Outcome(listOf(PanelAction.Compare(comparing)))

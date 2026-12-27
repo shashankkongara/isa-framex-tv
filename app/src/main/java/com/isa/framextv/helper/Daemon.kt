@@ -352,6 +352,8 @@ internal class Daemon(private val usualPort: Int) {
         is Command.AlignMove -> corners.move(command.corners)
         Command.AlignClose -> corners.close()
         is Command.Shell -> command.task.run().line()
+        Command.Apps -> OpenApps.list()
+        is Command.Close -> OpenApps.close(command.apps)
         Command.KindNow -> "OK kind=${kinds.now()?.key ?: "other"}"
         Command.Tuned -> "OK " + tuner.read().entries.joinToString(" ") { "${it.key.key}=${it.value}" }
         is Command.Tune -> {

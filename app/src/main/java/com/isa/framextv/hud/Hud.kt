@@ -62,6 +62,12 @@ data class PanelState(
      * asked for, or the device has no such paths.
      */
     val dolbySmooth: Boolean? = null,
+    /** The open app that OK on "Close app" would close, by name, or null. */
+    val closeName: String? = null,
+    /** How many apps are open. */
+    val openCount: Int = 0,
+    /** True when the panel opens on the home screen: it then starts on "Close app". */
+    val closeFirst: Boolean = false,
 )
 
 /** What the viewer did in the panel. */
@@ -95,6 +101,15 @@ sealed class PanelAction {
 
     /** Have enlarged Dolby Vision films move smoothly ([smooth]), or show them without dark strips. */
     data class PreferSmoothDolby(val smooth: Boolean) : PanelAction()
+
+    /** Point at the next or the previous open app. */
+    data class PickApp(val forward: Boolean) : PanelAction()
+
+    /** Close the app pointed at, fully. */
+    object CloseApp : PanelAction()
+
+    /** Close every open app, fully. */
+    object CloseAllApps : PanelAction()
 
     /** Open the app's own settings screen. */
     object OpenApp : PanelAction()

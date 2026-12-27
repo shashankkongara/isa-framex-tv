@@ -55,7 +55,7 @@ class QuickPanel(private val service: AccessibilityService, private val host: Pa
                 return
             }
             val state = host.panelState()
-            session.reset()
+            session.reset(if (state.closeFirst) PanelRow.CLOSE_APP else PanelRow.ZOOM)
             gate.reset()
             // The state is the host's word on the zoom at this moment. It counts also when the
             // service said something else earlier: a zoom can change with nobody telling the panel.
