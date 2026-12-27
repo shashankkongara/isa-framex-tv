@@ -33,6 +33,7 @@ internal enum class Word(val resId: Int) {
     ROW_CONTRAST(R.string.hud_row_contrast),
     ROW_SHARPNESS(R.string.hud_row_sharpness),
     ROW_LASER(R.string.hud_row_laser),
+    HINT_PICTURE_RESET(R.string.hud_hint_picture_reset),
     HINT_PICTURE(R.string.hud_hint_picture),
     HINT_TUNE(R.string.hud_hint_tune),
     ROW_RESET(R.string.hud_row_reset),
@@ -86,6 +87,8 @@ internal enum class Word(val resId: Int) {
     QUALITY_HDR(R.string.hud_quality_hdr),
     QUALITY_FPS(R.string.hud_quality_fps),
     QUALITY_MBITS(R.string.hud_quality_mbits),
+    QUALITY_STEADY(R.string.hud_quality_steady),
+    QUALITY_UNEVEN(R.string.hud_quality_uneven),
     QUALITY_NOTE(R.string.hud_quality_note),
 }
 
@@ -268,6 +271,10 @@ internal object PanelWriter {
             PanelRow.CONTRAST -> settingRow(row, Word.ROW_CONTRAST, state, selected, words)
             PanelRow.SHARPNESS -> settingRow(row, Word.ROW_SHARPNESS, state, selected, words)
             PanelRow.LASER -> settingRow(row, Word.ROW_LASER, state, selected, words)
+            PanelRow.PICTURE_RESET -> RowText(
+                row, words.say(Word.ROW_RESET), null, selected, !state.isPictureDefault,
+                false, false, takesOk = !state.isPictureDefault,
+            )
             PanelRow.KIND -> RowText(
                 row, words.say(Word.ROW_KIND), state.kind?.let { kindLabel(it, words) } ?: words.say(Word.KIND_UNKNOWN),
                 selected, state.kind != null, false, false, takesOk = state.kind != null,
@@ -332,6 +339,9 @@ internal object PanelWriter {
         PanelRow.PICTURE -> words.say(Word.HINT_PICTURE)
         PanelRow.COLOUR, PanelRow.CONTRAST, PanelRow.SHARPNESS, PanelRow.LASER ->
             words.say(if (state.picture.containsKey(selected.setting)) Word.HINT_TUNE else Word.HINT_KIND_NONE)
+        PanelRow.PICTURE_RESET -> words.say(
+            if (state.isPictureDefault) Word.HINT_RESET_DONE else Word.HINT_PICTURE_RESET,
+        )
         PanelRow.RESET -> words.say(if (state.isDefault) Word.HINT_RESET_DONE else Word.HINT_RESET)
         PanelRow.OPEN_APP -> words.say(Word.HINT_OPEN_APP)
         PanelRow.SIZE ->

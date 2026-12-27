@@ -34,7 +34,8 @@ internal enum class PanelRow(
     COLOUR(PictureSetting.COLOUR),
     CONTRAST(PictureSetting.CONTRAST),
     SHARPNESS(PictureSetting.SHARPNESS),
-    LASER(PictureSetting.LASER);
+    LASER(PictureSetting.LASER),
+    PICTURE_RESET(isPicture = true);
 
     /** The rows of the same page, top to bottom. */
     val page: List<PanelRow> get() = entries.filter { it.isPicture == isPicture }
@@ -440,7 +441,7 @@ internal class PanelSession {
             if (next == null || next == now) null else PanelAction.Tune(setting, next)
         }
         PanelRow.DOLBY -> state.dolbySmooth?.let { PanelAction.PreferSmoothDolby(!it) }
-        PanelRow.PICTURE, PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
+        PanelRow.PICTURE, PanelRow.PICTURE_RESET, PanelRow.KIND, PanelRow.COMPARE, PanelRow.RESET, PanelRow.OPEN_APP -> null
     }
 
     /** Nothing is sent when a step changed nothing (the end of a scale was reached). */
@@ -460,6 +461,7 @@ internal class PanelSession {
         PanelRow.KIND -> state.kind?.let { Outcome(listOf(PanelAction.SwitchKind(otherKind(it)), PanelAction.Close), closes = true) }
             ?: Outcome(emptyList())
         PanelRow.RESET -> Outcome(if (state.isDefault) emptyList() else listOf(PanelAction.Reset))
+        PanelRow.PICTURE_RESET -> Outcome(if (state.isPictureDefault) emptyList() else listOf(PanelAction.ResetPicture))
         // Opening the app ends the panel's job, so the host is told both.
         PanelRow.OPEN_APP -> Outcome(listOf(PanelAction.OpenApp, PanelAction.Close), closes = true)
         // On the rows with a value, left and right change it and OK does nothing: a viewer who

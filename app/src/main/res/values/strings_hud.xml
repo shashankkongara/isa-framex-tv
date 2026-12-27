@@ -17,6 +17,7 @@
     <string name="hud_row_laser">Laser light</string>
     <string name="hud_hint_picture">OK for colour, sharpness, light and picture type</string>
     <string name="hud_hint_tune">Left or right to change, Back when done</string>
+    <string name="hud_hint_picture_reset">OK to reset the picture settings</string>
     <string name="hud_row_kind">Picture type</string>
     <!-- What an enlarged Dolby Vision film is to be: smooth, or without dark strips. Not both. -->
     <string name="hud_row_dolby">Dolby Vision zoom</string>
@@ -88,6 +89,8 @@
     <!-- Frames per second. -->
     <string name="hud_quality_fps">%1$d fps</string>
     <string name="hud_quality_mbits">%1$d Mbit/s</string>
+    <string name="hud_quality_steady">steady frames</string>
+    <string name="hud_quality_uneven">uneven frames</string>
     <!-- Shown once a film has been below 4K for a minute. -->
     <string name="hud_quality_note">This is what the app gives for this title or connection</string>
 

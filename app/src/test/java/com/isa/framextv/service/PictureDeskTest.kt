@@ -44,4 +44,17 @@ class PictureDeskTest {
         assertEquals(Command.Tune(PictureSetting.LASER, 10), Command.parse(HelperCommands.tune(PictureSetting.LASER, 10)))
         for (bad in listOf("TUNE laser 11", "TUNE laser", "TUNE mode 1", "TUNE colour -1")) assertTrue(bad, Command.parse(bad) is Command.Invalid)
     }
+
+    @Test
+    fun resetReturnsTheChangedPictureControlsToTheirOpeningValues() {
+        desk.open { assertTrue(desk.isDefault) }
+        answers.removeAt(0)("OK colour=50 contrast=55 sharpness=7 laser=2")
+        desk.change(PictureSetting.COLOUR, 60)
+        assertTrue(!desk.isDefault)
+        answers.removeAt(0)("OK")
+        desk.reset()
+        answers.removeAt(0)("OK")
+        assertEquals(SettingValue(50, 50), desk.now()[PictureSetting.COLOUR])
+        assertTrue(desk.isDefault)
+    }
 }

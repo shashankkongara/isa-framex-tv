@@ -5,6 +5,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.system.Os
 import com.isa.framextv.core.PictureKind
+import com.isa.framextv.core.FramePaceReader
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -314,6 +315,22 @@ internal class Daemon(private val usualPort: Int) {
             "OK film=${if (runs) 1 else 0} lost=${zoomer.filmLosses}" + if (runs) FilmFacts.write(signal.picture()) else ""
         }
         is Command.Spots -> meter.measure(command.spots).joinToString(" ", prefix = "OK ")
+        is Command.Pace -> {
+            var names = listOf(command.layer)
+            if ("[...]" in command.layer) {
+                val prefix = command.layer.substringBefore("[...]")
+                val suffix = command.layer.substringAfter("[...]")
+                names = Exec.call(listOf("dumpsys", "SurfaceFlinger", "--list"), 2_000).output.lineSequence()
+                    .filter { it.startsWith(prefix) && it.endsWith(suffix) }.toList()
+            }
+            var pace: com.isa.framextv.core.FramePace? = null
+            for (name in names) {
+                val dump = Exec.call(listOf("dumpsys", "SurfaceFlinger", "--latency", name), 3_000)
+                pace = if (!dump.timedOut && dump.exitCode == 0) FramePaceReader.read(dump.output) else null
+                if (pace != null) break
+            }
+            if (pace == null) "ERR no frame-pace sample" else "OK steady=${if (pace.steady) 1 else 0}"
+        }
         is Command.PathNews -> "OK opening=${if (opening.await(command.known, NEWS_MS)) 1 else 0}"
         is Command.PathWatch -> {
             early.watching = command.on

@@ -132,26 +132,49 @@ internal class PathTruth(private val nowMs: () -> Long = { System.nanoTime() / 1
 
 /** Follows the projector's log while [follow] is on, and hands every [StreamNote] to [tell], on a thread of its own. */
 internal class StreamLog(private val tell: (StreamNote) -> Unit) {
-    private var log: Process? = null
+    @Volatile private var log: Process? = null
 
     @Synchronized
     fun follow(on: Boolean) {
         val runs = log?.isAlive == true
         if (on == runs) return
-        log?.destroy()
+        // The write end is owned only by this worker. Its death also closes the pipe.
+        log?.let { runCatching { it.outputStream.close() } }
         log = null
         if (!on) return
         // Only what is new: an old line would speak of a film that is over.
         val since = System.currentTimeMillis().let { "%d.%03d".format(it / 1000, it % 1000) }
         val started = try {
-            ProcessBuilder(listOf("logcat", "-v", "raw", "-T", since, "-s") + StreamNote.TAGS).redirectErrorStream(true).start()
+            ProcessBuilder(listOf("/system/bin/sh", "-c", LOG_OWNER, "framex-log", "-v", "raw", "-T", since, "-s") +
+                StreamNote.TAGS).redirectErrorStream(true).start()
         } catch (t: Throwable) {
             HelperLog.w("cannot follow the log: $t")
             return
         }
         log = started
         Thread({
-            runCatching { started.inputStream.bufferedReader().forEachLine { StreamNote.read(it)?.let(tell) } }
+            try {
+                started.inputStream.bufferedReader().useLines { lines ->
+                    for (line in lines) {
+                        if (log !== started) break
+                        StreamNote.read(line)?.let(tell)
+                    }
+                }
+            } catch (e: Exception) {
+                if (log === started) HelperLog.w("stream log ended: $e")
+            } finally {
+                runCatching { started.outputStream.close() }
+            }
         }, "framex-stream-log").apply { isDaemon = true }.start()
     }
 }
+
+// Only logcat retains stdout. EOF on the worker's input pipe requests cleanup,
+// even after the worker dies abruptly. No polling, PID files or global kill.
+internal const val LOG_OWNER = """logcat "$@" </dev/null &
+child=$!
+exec >/dev/null 2>&1
+read -r stop
+kill "${'$'}child"
+wait "${'$'}child"
+"""

@@ -21,6 +21,7 @@ import com.isa.framextv.core.AutoPilot
 import com.isa.framextv.core.Decision
 import com.isa.framextv.core.EdgeFinder
 import com.isa.framextv.core.FilmPicture
+import com.isa.framextv.core.FramePace
 import com.isa.framextv.core.FrameReading
 import com.isa.framextv.core.Hdr
 import com.isa.framextv.core.LastQuality
@@ -55,6 +56,7 @@ import com.isa.framextv.hud.QualityWriter
 import com.isa.framextv.hud.QuickPanel
 import com.isa.framextv.hud.ResourceWords
 import com.isa.framextv.hud.StatusPill
+import com.isa.framextv.hud.Word
 import com.isa.framextv.sense.FrameSampler
 import com.isa.framextv.sense.LayerProbe
 import com.isa.framextv.sense.PlaybackSensor
@@ -168,6 +170,12 @@ class ZoomController(
     private var curtainGoneAt = 0L
     /** What the helper was last told about watching for Dolby Vision films, or null when the link is new. */
     private var pathWatched: Boolean? = null
+
+    /** The video layer whose presented-frame spacing is being sampled. */
+    private var videoLayerName: String? = null
+    private var framePace: FramePace? = null
+    private var framePaceAt = 0L
+    private var framePacePending = false
 
     /** A question whether a film is opening is on its way. */
     private var openingAsked = false
@@ -619,6 +627,7 @@ class ZoomController(
         return PanelState(
             appName = pkg?.let { appName(it) } ?: "",
             isDefault = keeper.isDefault,
+            isPictureDefault = desk.isDefault,
             kind = kindNow(),
             kindRestarts = kindRestarts(),
             dolbySmooth = if (kindNow() == PictureKind.DOLBY_VISION && HelperCommands.canZoomFilm(helper.displayInfo)) !settings.evenDolby else null,
@@ -681,6 +690,7 @@ class ZoomController(
                     decide("panel reset")
                 }
                 is PanelAction.Tune -> desk.change(action.setting, action.value)
+                PanelAction.ResetPicture -> desk.reset()
                 is PanelAction.SwitchKind -> switchKind(action.kind)
                 // The settings listener tells the controller.
                 is PanelAction.PreferSmoothDolby -> settings.evenDolby = !action.smooth
@@ -1210,7 +1220,8 @@ class ZoomController(
 
         // Where the projector can be asked, no picture of the screen is taken: under a film in 4K each
         // one stops the picture for more than half a second on the projector.
-        val wantPixels = !detection.canMeasure && (keeper.profile.choice == ZoomChoice.Auto || panelShowing)
+        val wantPixels = allowFrameCapture(Build.DEVICE, Build.MODEL, detection.canMeasure) &&
+            (keeper.profile.choice == ZoomChoice.Auto || panelShowing)
         val shotsWhole = engineId?.let { learnedWhole(it) }
         val shotDue = panelShowing || shots.due(nowMs, zoomed = kind == Look.ZOOMED)
         if (wantPixels && shotDue && sampler.isAvailable && detection.wantsPixels(kind, zoom, shotsWhole)) {
@@ -1358,10 +1369,36 @@ class ZoomController(
         quality.tick(now, playing, if (playing) TrafficStats.getTotalRxBytes() else -1L)
         // With the zoom switched off for this film nobody looks for its picture, so ask from here.
         if (playing && !verdict.looking && !helperZoom.isHolding) askAboutChip(now)
+        sampleFramePace(now)
     }
 
-    private fun qualityLine(nowMs: Long): String? =
-        quality.quality(nowMs)?.takeUnless { detection.isPreview }?.let { QualityWriter.line(it, qualityWords) }
+    private fun sampleFramePace(nowMs: Long) {
+        val name = videoLayerName ?: return
+        if (!running || !watch.playing || screenOff || framePacePending || nowMs - framePaceAt < 2_000L) return
+        framePaceAt = nowMs
+        framePacePending = true
+        helper.request("PACE $name") { reply ->
+            safely("frame pace") {
+                framePacePending = false
+                Log.i(TAG, "frame pace reply: $reply")
+                val pace = if (HelperWire.isOk(reply) && reply?.contains("steady=") == true) {
+                    FramePace(reply.contains("steady=1"))
+                } else null
+                Log.i(TAG, "frame pace: $pace for $name")
+                if (framePace != pace) {
+                    framePace = pace
+                    panel?.refresh()
+                }
+            }
+        }
+    }
+
+    private fun qualityLine(nowMs: Long): String? {
+        val film = quality.quality(nowMs)?.takeUnless { detection.isPreview } ?: return null
+        val line = QualityWriter.line(film, qualityWords)
+        val pace = framePace ?: return line
+        return line + " · " + qualityWords.say(if (pace.steady) Word.QUALITY_STEADY else Word.QUALITY_UNEVEN)
+    }
 
     private fun qualityNote(nowMs: Long): String? =
         quality.quality(nowMs)?.takeUnless { detection.isPreview }?.let { QualityWriter.note(it, qualityWords) }
@@ -1532,6 +1569,12 @@ class ZoomController(
 
     private fun onLayer(answer: LayerProbe.Answer, kind: Look, zoom: ZoomSpec, engineId: EngineId?, askedAtMs: Long) {
         val layer = answer.layer
+        if (layer?.name != videoLayerName) {
+            videoLayerName = layer?.name
+            framePace = null
+            framePaceAt = 0L
+            framePacePending = false
+        }
         // A table that could not be read says nothing about the video.
         val outcome = if (!answer.readable) Outcome.SAME else detection.geometry.onLayer(
             layer?.frame, layer?.sourceWidth ?: 0f, layer?.sourceHeight ?: 0f, kind, engineId, zoom,
@@ -1809,3 +1852,7 @@ class ZoomController(
         private const val SHOTS_BUILD = "shotsWhole.build"
     }
 }
+
+// Even a disconnected helper or a meter timeout must not trigger a 4K screen capture here.
+internal fun allowFrameCapture(device: String?, model: String?, canMeasure: Boolean): Boolean =
+    !canMeasure && !(device == "hengshan" && model == "SmartLaser 4K")

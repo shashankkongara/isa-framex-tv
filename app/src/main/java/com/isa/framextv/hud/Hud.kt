@@ -48,6 +48,8 @@ data class PanelState(
     val sizes: SizeRange = SizeRange(),
     /** True when nothing was changed for this film and app, so there is nothing to reset. */
     val isDefault: Boolean = false,
+    /** True when the projector's picture settings match their values at the start of this Picture page. */
+    val isPictureDefault: Boolean = true,
     /** The kind of picture the apps are asked for, or null when that cannot be changed here. */
     val kind: PictureKind? = null,
     /** The projector's own picture settings, as far as they can be read. */
@@ -84,6 +86,9 @@ sealed class PanelAction {
 
     /** Set one of the projector's picture settings. */
     data class Tune(val setting: PictureSetting, val value: Int) : PanelAction()
+
+    /** Return the projector's picture settings to the values they had when the Picture page opened. */
+    object ResetPicture : PanelAction()
 
     /** Have the apps asked for [kind] from now on. The app on screen starts again, or it would not notice. */
     data class SwitchKind(val kind: PictureKind) : PanelAction()

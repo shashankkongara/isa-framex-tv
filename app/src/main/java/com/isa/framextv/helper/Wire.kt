@@ -116,6 +116,9 @@ internal sealed class Command {
     /** Say how bright these points of the projected picture are. */
     data class Spots(val spots: List<Spot>) : Command()
 
+    /** Measure how evenly the video frames of one compositor layer are being presented. */
+    data class Pace(val layer: String) : Command()
+
     /**
      * Turn the projector's fast picture path on or off. With [zoom] the film is enlarged by it in the dark
      * moment that turning it on brings, once the path is on and not before.
@@ -198,6 +201,7 @@ internal sealed class Command {
                 "INFO" -> if (args.isEmpty()) Info else Invalid("usage: INFO")
                 "FILM" -> if (args.isEmpty()) Film else Invalid("usage: FILM")
                 "SPOTS" -> spots(args)
+                "PACE" -> pace(args)
                 "PATH" -> when {
                     args == listOf("FAST") -> Path(true)
                     args == listOf("USUAL") -> Path(false)
@@ -258,6 +262,11 @@ internal sealed class Command {
         private fun spots(args: List<String>): Command {
             if (args.size !in 1..MAX_SPOTS) return Invalid("usage: SPOTS <x>,<y> ... (at most $MAX_SPOTS)")
             return Spots(args.map { spot(it) ?: return Invalid("bad point") })
+        }
+
+        private fun pace(args: List<String>): Command {
+            val layer = args.singleOrNull()
+            return if (layer != null && layer.length <= 300) Pace(layer) else Invalid("usage: PACE <layer>")
         }
 
         private fun spot(text: String): Spot? {

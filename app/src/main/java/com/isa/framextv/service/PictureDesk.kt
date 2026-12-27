@@ -15,6 +15,9 @@ internal class PictureDesk(private val send: (line: String, onReply: (String?) -
 
     fun now(): Map<PictureSetting, SettingValue> = values
 
+    /** True when every control is back at the value it had when the Picture page was opened. */
+    val isDefault: Boolean get() = values.values.all { it.now == it.before }
+
     /** The panel opens: another mode may be on than last time. */
     fun open(onNews: () -> Unit) {
         send(HelperCommands.TUNE) { reply ->
@@ -29,6 +32,11 @@ internal class PictureDesk(private val send: (line: String, onReply: (String?) -
         values = values + (setting to old.copy(now = value.coerceIn(0, setting.max)))
         waiting[setting] = values.getValue(setting).now
         next()
+    }
+
+    /** Returns every picture control that was changed on this page to its opening value. */
+    fun reset() {
+        for ((setting, value) in values) if (value.now != value.before) change(setting, value.before)
     }
 
     private fun next() {

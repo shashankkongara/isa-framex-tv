@@ -19,6 +19,8 @@ import android.util.Log
 import android.view.Display
 import android.view.Surface
 import com.isa.framextv.core.PictureRect
+import com.isa.framextv.core.FramePace
+import com.isa.framextv.core.FramePaceReader
 import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
 import java.util.concurrent.LinkedBlockingQueue
@@ -145,6 +147,24 @@ class LayerProbe(private val context: Context) {
      */
     fun describe(pkg: String, onResult: (String) -> Unit) {
         ask(onResult, "") { look -> LayerText.describe(look.table, pkg) }
+    }
+
+    /**
+     * Measures the spacing of frames presented to the panel from the compositor's timestamp table.
+     * This is an interval measurement, not a subjective "smooth" flag; null when no sample is available.
+     */
+    fun pace(layerName: String, onResult: (FramePace?) -> Unit) {
+        try {
+            worker.execute {
+                val text = latency(layerName)
+                Log.i(TAG, "frame pace input: ${text?.length ?: -1} ${text?.take(90)?.replace('\n', '|')}")
+                val pace = FramePaceReader.read(text)
+                main.post { onResult(pace) }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "No thread for the frame-pace sample", t)
+            main.post { onResult(null) }
+        }
     }
 
     /**
@@ -361,6 +381,17 @@ class LayerProbe(private val context: Context) {
         } catch (t: Throwable) {
             Log.w(TAG, "A pipe for the layer table could not be closed", t)
         }
+    }
+
+    /** The compositor's full latency table: the debug-service dump returns only its first line. */
+    private fun latency(layerName: String): String? = try {
+        val process = ProcessBuilder("dumpsys", "SurfaceFlinger", "--latency", layerName)
+            .redirectErrorStream(true).start()
+        val text = process.inputStream.bufferedReader().use { it.readText() }
+        if (process.waitFor() == 0) text else null
+    } catch (t: Throwable) {
+        Log.w(TAG, "The frame-pace table could not be read", t)
+        null
     }
 
     /** What one look gave: the table, and the size its numbers are in. */
