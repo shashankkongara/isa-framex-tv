@@ -124,7 +124,7 @@ that is installed by hand. It has consequences:
 ./build.sh :app:testDebugUnitTest --tests 'com.isa.framextv.helper.*' --rerun
 ```
 
-On 25 December 2026 there are 1298 tests with no failure. Two of them, in `AdbEmulatorTest`, are
+On 27 December 2026 there are 1499 tests with no failure. Two of them, in `AdbEmulatorTest`, are
 skipped unless you ask for them (see below). The report is in
 `app/build/reports/tests/testDebugUnitTest/index.html`.
 
@@ -572,7 +572,7 @@ film: a film that is zoomed already has no glide to show. Good values, measured 
 3. If the wording between app and helper changed so that an old helper would misunderstand it,
    `Protocol.VERSION` went up. The scripts still match (`ToolsInStepTest`).
 4. `./build.sh`, then `tools/install.sh` on both emulators.
-5. All scenarios pass on both emulators: 98 of 98.
+5. All scenarios pass on both emulators: 128 of 128, 64 on each.
 6. Installed on the projector **as an update** over the last version, not only fresh. Ask first if
    somebody is watching.
 7. Real films: one with and one without bars, in an app on the chip (Netflix or Prime Video), in

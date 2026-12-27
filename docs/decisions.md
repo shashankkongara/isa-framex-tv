@@ -350,7 +350,7 @@ It makes the next helper put the film back.
 
 **Decision.** Every rule that decides something is in a class without Android: time comes in as a number, the device comes in through an interface. The classes that touch Android only pass things on.
 
-**Why.** Most mistakes in this app are mistakes of order and time: an answer that comes too late, two events at once. Such cases cannot be produced reliably on a device, but they can in a test. 1298 unit tests pass.
+**Why.** Most mistakes in this app are mistakes of order and time: an answer that comes too late, two events at once. Such cases cannot be produced reliably on a device, but they can in a test. 1499 unit tests pass.
 98 checks on two emulators cover what only Android can show.
 
 **Price.** More and smaller classes. `ZoomController` is still long, because it connects them all.

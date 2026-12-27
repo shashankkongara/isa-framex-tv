@@ -65,6 +65,12 @@ tools/reset-zoom.sh                           # rescue: the normal picture
 9. **Nothing private in the repository:** no addresses, names, serial numbers, logs, screenshots, film
    titles, keys, or files of the maker. Example address: `192.168.1.50`.
 10. **No new dependencies.** Say what was measured, what was only read, and what is a guess.
+11. **Never open the maker's factory app** (`com.vt.factory`) on the projector. Opening its page switches factory
+    mode on, and that hides the home screen and many apps.
+12. **Keep the way for ISA ArcX to close apps:** the receiver `CloseAppReceiver` (`com.isa.framextv.CLOSE_APP`) and
+    its permission. ArcX is this author's home screen, signed with the same key. Change both apps together.
+13. **Never write the list of accessibility services anew.** Other apps have theirs in it. `tools/install.sh` adds
+    to the list.
 
 ## Traps that cost time
 
